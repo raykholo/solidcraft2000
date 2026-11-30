@@ -1,8 +1,8 @@
 name: Build
 
 # Builds SolidCraft2000.exe with twinBASIC on Windows, checks that the packed EXE
-# still fits on one 1.44 MB floppy, and makes the release zip and the floppy
-# image. A tag v* publishes them as a GitHub release.
+# still fits on one 1.44 MB floppy, builds and tests Setup, and makes the release
+# zip, Setup and the floppy image. A tag v* publishes them as a GitHub release.
 
 on:
   push:
@@ -15,11 +15,12 @@ env:
   TWINBASIC_RELEASE: beta-x-1019
   TWINBASIC_ZIP: twinBASIC_IDE_BETA_1019.zip
   UPX_VERSION: "5.2.1"
+  INNO_SHA256: 27D49E9BC769E9D1B214C153011978DB90DC01C2ACD1DDCD9ED7B3FE3B96B538
 
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
@@ -46,6 +47,25 @@ jobs:
         run: |
           python -m pip install --quiet pillow
           python tools/ci/smoke.py out/SolidCraft2000.exe shots
+
+      # Setup: Inno Setup 5.6.1, the last whose setup runs on Windows 2000 (and ReactOS)
+      - name: Build Setup
+        shell: pwsh
+        run: |
+          $ProgressPreference = "SilentlyContinue"
+          Invoke-WebRequest "https://files.jrsoftware.org/is/5/innosetup-5.6.1-unicode.exe" -OutFile is5.exe
+          if ((Get-FileHash is5.exe -Algorithm SHA256).Hash -ne $env:INNO_SHA256) { throw "Inno Setup download doesn't match its checksum" }
+          Start-Process is5.exe -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=C:\is5" -Wait
+          Remove-Item is5.exe
+          $vbp = Get-Content src\SolidCraft2000.vbp
+          $ver = ($vbp | Where-Object { $_ -match '^(Major|Minor|Revision)Ver=' } | ForEach-Object { ($_ -split '=')[1] }) -join '.'
+          & C:\is5\ISCC.exe /Q "/DAppVer=$ver" "/DSrc=..\out" "/DOut=..\out" setup\SolidCraft2000.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+          Get-ChildItem out
+
+      - name: Test Setup (install, open a part, uninstall), with screenshots
+        shell: pwsh
+        run: python tools/ci/setuptest.py (Get-Item out\SolidCraft2000-*-setup.exe).FullName shots
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -98,6 +118,8 @@ jobs:
           cp out/SolidCraft2000.exe dist/README.TXT LICENSE NOTICE "$D/"
           cp samples/* "$D/Samples/"
           zip -q -r -X "dist-out/$D.zip" "$D"
+          # Setup, named for this build like the rest
+          cp out/SolidCraft2000-*-setup.exe "dist-out/SolidCraft2000-$VER-setup.exe"
           # the floppy: the UPX-packed EXE, all on one 1.44 MB disk
           mkfs.fat -C -F 12 -n "SC2000" "dist-out/SolidCraft2000-$VER-floppy.img" 1440 > /dev/null
           I="dist-out/SolidCraft2000-$VER-floppy.img"
@@ -133,4 +155,4 @@ jobs:
           cd dist-out
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "SolidCraft 2000 ${GITHUB_REF_NAME#v}" \
             --notes "Built by CI. SolidCraft 2000 is a parody, not affiliated with or a replacement for SolidCraft. SHA-256 sums are in SHA256SUMS.txt." \
-            *.zip *.img SHA256SUMS.txt
+            *.zip *.img *-setup.exe SHA256SUMS.txt

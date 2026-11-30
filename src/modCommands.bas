@@ -102,6 +102,13 @@ Private Sub CmdOpen()
     sPath = frmMain.AskFileName(False, "", _
         "All SolidCraft files (*.sc2, *.sc98, *.solidcraft)|*.sc2;*.sc98;*.solidcraft|SolidCraft 2000 Parts (*.sc2)|*.sc2|SolidCraft 98 Parts (*.sc98)|*.sc98|SolidCraft Designs (*.solidcraft)|*.solidcraft", PART_EXT)
     If Len(sPath) = 0 Then Exit Sub
+    OpenPartFile sPath
+End Sub
+
+' Opens one part, design or SolidCraft 98 part: from File > Open, or named on
+' the command line (a double-click in Explorer, once Setup has registered .sc2).
+Public Sub OpenPartFile(ByVal sPath As String)
+    Dim slot As Integer, p As frmPart
     slot = NewDocSlot()
     If slot = 0 Then
         MsgBox "Too many parts open. Close one first.", vbExclamation, App.Title
