@@ -4,3 +4,6 @@
 *.vbp text eol=crlf
 *.sc98 binary
 *.sc2 binary
+*.iss text eol=crlf
+setup/*.TXT text eol=crlf
+*.bmp binary

@@ -1,0 +1,25 @@
+Before you install SolidCraft 2000
+==================================
+
+Please read the following before you continue.
+
+1. SolidCraft 2000 replaces nothing. SolidCraft 98 can stay where it
+   is, and your SolidCraft 98 parts (.sc98) open in SolidCraft 2000.
+   They are saved as new .sc2 files, never over the old ones.
+
+2. You need about 4 MB of disk space, a mouse, and a display of
+   800 x 600 or more. A math coprocessor helps with the shading.
+
+3. SolidCraft 2000 is Year 2000 compliant. It has been tested until
+   19 January 2038.
+
+4. The program blue-screens every fifteen minutes or so, on purpose.
+   Press any key and carry on: nothing is lost. To stop it, choose
+   Custom on the next page and tick the Stability Pack, or use
+   Help, Install Stability Pack later.
+
+5. Nothing is sent anywhere. Help, Check Online for Help only opens
+   a web page, after a while.
+
+SolidCraft 2000 is a parody, not affiliated with or a replacement for
+SolidCraft. MIT License.
