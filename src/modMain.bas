@@ -16,7 +16,14 @@ Sub Main()
     frmSplash.Progress "Hiding menu items you don't use..."
     frmSplash.Progress "Checking Year 2000 compliance..."
     frmMain.Show
-    RunCommand "New"
+    Dim sFile As String
+    sFile = CommandLineFile()
+    If Len(sFile) > 0 Then
+        frmSplash.Progress "Opening " & FileTitle(sFile) & "..."
+        OpenPartFile sFile
+    Else
+        RunCommand "New"
+    End If
     RemoteStart
     frmSplash.Progress "Ready."
     ' /SPLASH leaves the splash up for 15 seconds, for screenshots
@@ -31,3 +38,29 @@ Sub Main()
     Unload frmSplash
     If InStr(UCase$(Command$), "/UPGRADE") > 0 Then RunCommand "Upgrade"
 End Sub
+
+' The file named on the command line, if there is one and it exists: the
+' first thing that isn't a /SWITCH, with or without quotes round it.
+Private Function CommandLineFile() As String
+    Dim s As String, q As Long
+    s = Trim$(Command$)
+    Do While Left$(s, 1) = "/"
+        q = InStr(s, " ")
+        If q = 0 Then Exit Function
+        s = Trim$(Mid$(s, q + 1))
+    Loop
+    If Left$(s, 1) = Chr$(34) Then
+        q = InStr(2, s, Chr$(34))
+        If q = 0 Then q = Len(s) + 1
+        s = Mid$(s, 2, q - 2)
+    Else
+        q = InStr(s, " /")
+        If q > 0 Then s = Left$(s, q - 1)
+        s = Trim$(s)
+    End If
+    If Len(s) = 0 Then Exit Function
+    On Error Resume Next
+    If (GetAttr(s) And vbDirectory) = 0 Then
+        If Err.Number = 0 Then CommandLineFile = s
+    End If
+End Function

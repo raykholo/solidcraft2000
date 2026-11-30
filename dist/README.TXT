@@ -4,7 +4,8 @@ SolidCraft 2000 - Professional Edition
 Parametric CAD, the way it would have been written in 2000.
 Now with fillets.
 
-1. Run SolidCraft2000.exe. Nothing to install.
+1. Run SolidCraft2000.exe. Nothing to install. (Or run Setup, if you
+   have it: Start menu, double-click to open .sc2 parts, uninstaller.)
 2. File, Open: Samples\Mounting Plate.sc98, a SolidCraft 98 part, to
    see it upgraded, or one of the .solidcraft designs, made in
    SolidCraft itself.

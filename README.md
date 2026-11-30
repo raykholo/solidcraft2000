@@ -42,10 +42,16 @@ EXE, nothing to install, like SolidCraft 98. It runs on Windows 10 and 11. The
 EXE isn't signed, so Windows may say it "protected your PC": choose More info,
 then Run anyway.
 
+Or install it properly: releases after 1.2 come with
+`SolidCraft2000-<version>-setup.exe`, a Setup wizard of the period. Typical,
+Compact or Custom (the Stability Pack is only in Custom), a Start menu group,
+.sc2 parts that open with a double-click, and an uninstaller that takes it all
+away again. It runs on Windows 2000 and ReactOS as well as Windows 10 and 11.
+
 The release also has `SolidCraft2000-1.2-floppy.img`, the whole thing on one
 1.44 MB floppy disk, and `SHA256SUMS.txt`. Every build on the
 [Actions tab](https://github.com/raykholo/solidcraft2000/actions) keeps its EXE
-too (artifact `exe`), for the newest one between releases.
+too (artifact `exe`, with Setup), for the newest one between releases.
 
 Like SolidCraft 98, it still fits on one floppy, packed with UPX.
 
@@ -352,6 +358,7 @@ drawn at startup. New in 2000:
 | `modStability.bas` | The blue screen every 15 minutes or so, and the Stability Pack |
 | `frmModem.frm`, `modModem.bas` | Check Online for Help, and the modem handshake, made in code |
 | `modArt.bas` | The 2000 logo, the starburst and the Y2K sticker, in `Line`, `Circle` and GDI |
+| `setup/SolidCraft2000.iss` | Setup, for Inno Setup 5.6.1; `setup/wizard.bmp` is its side panel |
 
 The rest is SolidCraft 98's, described in
 [its README](https://github.com/raykholo/solidcraft98#source).
@@ -370,15 +377,26 @@ The EXE lands in `build\Build\SolidCraft2000.exe`. If the build hits a compile
 error the IDE stays open in the background: open the `.twinproj` in the IDE to
 see it.
 
+**Setup** is built with [Inno Setup](https://jrsoftware.org/isinfo.php) 5.6.1
+from the folder with the EXE in it:
+
+```
+ISCC.exe /DAppVer=1.2.0 /DSrc=..\build\Build /DOut=..\build setup\SolidCraft2000.iss
+```
+
 **On GitHub**, every push builds on a Windows runner (`.github/workflows/build.yml`,
 which runs `tools/ci/build.ps1`), fails if the UPX-packed EXE no longer fits
-on a floppy, and then runs the smoke test, keeping its screenshots. A `v*` tag
-publishes the zip and the floppy image as a release.
+on a floppy, and then runs the smoke test, keeping its screenshots. It then
+builds Setup and tests it (`tools/ci/setuptest.py`): the wizard's pages, a
+silent install, a part opened from the command line and with a double-click,
+and the uninstall. A `v*` tag publishes the zip, Setup and the floppy image as
+a release.
 
 ## Licence
 
 MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE). The EXE is compiled with
-twinBASIC, which is not part of this project.
+twinBASIC, and Setup with Inno Setup (Copyright (C) 1997-2026 Jordan Russell
+and Martijn Laan, https://jrsoftware.org); neither is part of this project.
 
 SolidCraft 2000 is a parody, and not affiliated with or a replacement for
 SolidCraft.
