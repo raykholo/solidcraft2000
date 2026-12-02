@@ -59,7 +59,7 @@ DisableReadyPage=no
 WelcomeLabel2=This will install [name/ver] on your computer.%n%nIt is strongly recommended that you close all other applications before continuing, especially SolidCraft 98, which this version makes obsolete.%n%nClick Next to continue, or Cancel to exit Setup and keep using 98.
 SelectComponentsLabel2=Select the components you want to install. The Stability Pack is not part of a Typical installation. Most users will not need it, at first.
 FinishedLabel=Setup has finished installing [name] on your computer. Your computer is Year 2000 compliant, at least as far as SolidCraft is concerned.%n%nThe application may be launched by selecting the installed icons.
-ReadyLabel2a=Setup is now ready to begin installing [name] on your computer. This should take less than a minute, or about forty minutes from floppy disks.
+ReadyLabel2a=Click Install to continue. This should take less than a minute, or about forty minutes from floppy disks.
 
 [Types]
 Name: "typical"; Description: "Typical installation"
