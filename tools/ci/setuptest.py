@@ -2,8 +2,7 @@
 
     python tools/ci/setuptest.py out/SolidCraft2000-1.2.0-setup.exe shots
 
-1. The wizard, from the keyboard: Welcome, the licence, Before You Install,
-   the folder and the components, then Cancel. Screenshots only.
+1. The complete wizard install, with window-only screenshots of every page.
 2. A silent Custom install with everything: the files, the .sc2 and .sc98
    file types, and the Stability Pack setting.
 3. The installed program opens a part named on its command line (through
@@ -14,6 +13,7 @@
 Fails if any of it doesn't happen.
 """
 import ctypes
+from ctypes import wintypes
 import os
 import socket
 import subprocess
@@ -22,7 +22,7 @@ import time
 import winreg
 from pathlib import Path
 
-from PIL import ImageGrab
+from PIL import Image, ImageGrab
 
 SETUP, OUT = Path(sys.argv[1]).resolve(), Path(sys.argv[2])
 OUT.mkdir(parents=True, exist_ok=True)
@@ -31,19 +31,128 @@ problems = []
 user32 = ctypes.windll.user32
 
 
-def shot(name):
-    ImageGrab.grab().save(OUT / f"{name}.png")
-    print(f"screenshot {name}.png", flush=True)
+# Declare pointer-sized handles explicitly: CI runs 64-bit Python.
+gdi32 = ctypes.windll.gdi32
+CALLBACK = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+for dll, name, args, result in [
+    (user32, "EnumWindows", [CALLBACK, wintypes.LPARAM], wintypes.BOOL),
+    (user32, "EnumChildWindows", [wintypes.HWND, CALLBACK, wintypes.LPARAM], wintypes.BOOL),
+    (user32, "IsWindowVisible", [wintypes.HWND], wintypes.BOOL),
+    (user32, "IsWindowEnabled", [wintypes.HWND], wintypes.BOOL),
+    (user32, "GetClassNameW", [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int], ctypes.c_int),
+    (user32, "GetWindowTextW", [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int], ctypes.c_int),
+    (user32, "GetWindowRect", [wintypes.HWND, ctypes.POINTER(wintypes.RECT)], wintypes.BOOL),
+    (user32, "GetDC", [wintypes.HWND], wintypes.HDC),
+    (user32, "ReleaseDC", [wintypes.HWND, wintypes.HDC], ctypes.c_int),
+    (user32, "PrintWindow", [wintypes.HWND, wintypes.HDC, wintypes.UINT], wintypes.BOOL),
+    (user32, "PostMessageW", [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM], wintypes.BOOL),
+    (user32, "SendMessageW", [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM], wintypes.LPARAM),
+    (gdi32, "CreateCompatibleDC", [wintypes.HDC], wintypes.HDC),
+    (gdi32, "CreateCompatibleBitmap", [wintypes.HDC, ctypes.c_int, ctypes.c_int], wintypes.HBITMAP),
+    (gdi32, "SelectObject", [wintypes.HDC, wintypes.HANDLE], wintypes.HANDLE),
+    (gdi32, "DeleteObject", [wintypes.HANDLE], wintypes.BOOL),
+    (gdi32, "DeleteDC", [wintypes.HDC], wintypes.BOOL),
+    (gdi32, "GetDIBits", [wintypes.HDC, wintypes.HBITMAP, wintypes.UINT, wintypes.UINT,
+                          ctypes.c_void_p, ctypes.c_void_p, wintypes.UINT], ctypes.c_int),
+]:
+    fn = getattr(dll, name)
+    fn.argtypes, fn.restype = args, result
+user32.SetProcessDPIAware()
 
 
-def key(vk, alt=False):
-    if alt:
-        user32.keybd_event(0x12, 0, 0, 0)
-    user32.keybd_event(vk, 0, 0, 0)
-    user32.keybd_event(vk, 0, 2, 0)
-    if alt:
-        user32.keybd_event(0x12, 0, 2, 0)
-    time.sleep(1.5)
+def windows(parent=None):
+    found = []
+
+    @CALLBACK
+    def collect(hwnd, unused):
+        found.append(hwnd)
+        return True
+
+    if parent is None:
+        user32.EnumWindows(collect, 0)
+    else:
+        user32.EnumChildWindows(parent, collect, 0)
+    return found
+
+
+def caption(hwnd, class_name=False):
+    buf = ctypes.create_unicode_buffer(2048)
+    fn = user32.GetClassNameW if class_name else user32.GetWindowTextW
+    fn(hwnd, buf, len(buf))
+    return buf.value.replace("&", "")
+
+
+def wizard():
+    for hwnd in windows():
+        rect = wintypes.RECT()
+        user32.GetWindowRect(hwnd, ctypes.byref(rect))
+        if (caption(hwnd, True) == "TWizardForm" and user32.IsWindowVisible(hwnd)
+                and rect.right > rect.left and rect.bottom > rect.top):
+            return hwnd
+    return None
+
+
+def wait_for(predicate, description, timeout=60):
+    until = time.monotonic() + timeout
+    while time.monotonic() < until:
+        value = predicate()
+        if value:
+            return value
+        time.sleep(0.1)
+    raise RuntimeError("Timed out waiting for " + description)
+
+
+def control(text):
+    hwnd = wizard()
+    return next((child for child in windows(hwnd) if user32.IsWindowVisible(child)
+                 and caption(child) == text), None) if hwnd else None
+
+
+def page(text, timeout=60):
+    wait_for(lambda: control(text), text, timeout)
+
+
+def click(text):
+    child = wait_for(lambda: (h if (h := control(text)) and user32.IsWindowEnabled(h)
+                             else None), "enabled " + text)
+    # Post the click so Install can keep processing while we capture progress.
+    if not user32.PostMessageW(child, 0x00F5, 0, 0):  # BM_CLICK
+        raise ctypes.WinError()
+
+
+def shot(name, hwnd=None):
+    screen_name = name.replace("setup-", "screen-", 1)
+    ImageGrab.grab().save(OUT / f"{screen_name}.png")
+    if hwnd is not None:
+        rect = wintypes.RECT()
+        if not user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+            raise ctypes.WinError()
+        width, height = rect.right - rect.left, rect.bottom - rect.top
+        dc = user32.GetDC(hwnd)
+        mem = gdi32.CreateCompatibleDC(dc)
+        bitmap = gdi32.CreateCompatibleBitmap(dc, width, height)
+        old = gdi32.SelectObject(mem, bitmap)
+        try:
+            if not user32.PrintWindow(hwnd, mem, 2):  # PW_RENDERFULLCONTENT
+                raise ctypes.WinError()
+            gdi32.SelectObject(mem, old)
+            # BITMAPINFOHEADER: top-down, 32-bit uncompressed BGRX pixels.
+            import struct
+            info = ctypes.create_string_buffer(struct.pack(
+                "<IiiHHIIiiII", 40, width, -height, 1, 32, 0, 0, 0, 0, 0, 0))
+            pixels = ctypes.create_string_buffer(width * height * 4)
+            if gdi32.GetDIBits(mem, bitmap, 0, height, pixels, info, 0) != height:
+                raise ctypes.WinError()
+            window = Image.frombytes("RGB", (width, height), pixels.raw, "raw", "BGRX")
+            canvas = Image.new("RGB", (width + 32, height + 32), "#3A6EA5")
+            canvas.paste(window, (16, 16))
+            canvas.save(OUT / f"{name}.png")
+        finally:
+            gdi32.SelectObject(mem, old)
+            gdi32.DeleteObject(bitmap)
+            gdi32.DeleteDC(mem)
+            user32.ReleaseDC(hwnd, dc)
+    print(f"screenshot {name if hwnd else screen_name}.png", flush=True)
 
 
 def check(ok, what):
@@ -60,27 +169,51 @@ def reg(root, path, name=""):
         return None
 
 
-# 1. the wizard, as a person sees it
-VK_RETURN, VK_ESCAPE = 0x0D, 0x1B
-p = subprocess.Popen([str(SETUP)])
-time.sleep(6)
-shot("setup-1-welcome")
-key(VK_RETURN)
-shot("setup-2-licence")
-key(ord("A"), alt=True)              # I accept the agreement
-key(VK_RETURN)
-shot("setup-3-before")
-key(VK_RETURN)
-shot("setup-4-folder")
-key(VK_RETURN)
-shot("setup-5-components")
-key(VK_ESCAPE)                       # Cancel: "Exit Setup?"
-key(ord("Y"))
-try:
-    p.wait(timeout=30)
-except subprocess.TimeoutExpired:
-    p.kill()
-    p.wait()
+# 1. Install through every wizard page, retaining a separate silent-install check.
+install_options = [f"/DIR={DIR}", "/COMPONENTS=program,samples,stability",
+                   "/TASKS=assoc,assoc98,desktopicon", "/NORESTART"]
+p = subprocess.Popen([str(SETUP), *install_options, f"/LOG={OUT / 'wizard.log'}"])
+page("Next >")
+shot("setup-01-welcome", wizard())
+click("Next >")
+page("I accept the agreement")
+click("I accept the agreement")
+wait_for(lambda: user32.SendMessageW(control("I accept the agreement"),
+                                    0x00F0, 0, 0) == 1, "accepted licence")
+shot("setup-02-licence", wizard())
+click("Next >")
+for name, heading in [
+    ("03-information", "Information"),
+    ("04-folder", "Select Destination Location"),
+    ("05-components", "Select Components"),
+    ("06-start-menu-folder", "Select Start Menu Folder"),
+    ("07-tasks", "Select Additional Tasks"),
+    ("08-ready", "Ready to Install"),
+]:
+    page(heading)
+    shot("setup-" + name, wizard())
+    if name != "08-ready":
+        click("Next >")
+click("Install")
+page("Installing")
+shot("setup-09-installing", wizard())
+# InfoAfterFile adds a second Information page after installation.
+page("Information", timeout=300)
+click("Next >")
+page("Finish")
+# Prevent post-install application/readme windows from disturbing later checks.
+for text in ("Launch SolidCraft 2000", "View README.TXT"):
+    child = control(text)
+    if child and user32.SendMessageW(child, 0x00F0, 0, 0) == 1:
+        click(text)
+        wait_for(lambda: user32.SendMessageW(child, 0x00F0, 0, 0) == 0,
+                 "unchecked " + text)
+shot("setup-10-finish", wizard())
+click("Finish")
+check(p.wait(timeout=30) == 0, "wizard install exits 0")
+# Inno's postinstall run list may launch the program on Finish. Close that
+# instance before the independent command-line/remote-control checks below.
+subprocess.run(["taskkill", "/F", "/IM", "SolidCraft2000.exe"], capture_output=True)
 
 # 2. a silent Custom install, everything ticked
 r = subprocess.run([str(SETUP), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", f"/DIR={DIR}",
