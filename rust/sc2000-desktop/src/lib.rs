@@ -1,4 +1,4 @@
-//! Desktop framebuffer conversion, screenshots and repeatable performance probe.
+//! Desktop framebuffer conversion, screenshots, and repeatable performance probe.
 #![forbid(unsafe_code)]
 use sc2000_pixels::{
     app::{App, Layout},

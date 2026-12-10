@@ -1,0 +1,154 @@
+# Reviewed false positives: path, exact fragment, reason (tab separated).
+.github/workflows/build.yml	floppy, builds and tests	Not a three-item list: clause, two-item phrase, or source syntax
+.github/workflows/build.yml	parody, not affiliated with or a	Not a three-item list: clause, two-item phrase, or source syntax
+.github/workflows/editions.yml	pattern, undo and redo	Not a three-item list: clause, two-item phrase, or source syntax
+README.md	agreement, Upgrade or Clean	Not a three-item list: clause, two-item phrase, or source syntax
+README.md	corners, is all or nothing	Not a three-item list: clause, two-item phrase, or source syntax
+README.md	edge, each with its own angle and bend	Not a three-item list: clause, two-item phrase, or source syntax
+README.md	files, fillets and chamfers	Not a three-item list: clause, two-item phrase, or source syntax
+README.md	in, up the quarter circle or the	Not a three-item list: clause, two-item phrase, or source syntax
+README.md	included, and shows a part at 640 x 480 or 320	Not a three-item list: clause, two-item phrase, or source syntax
+README.md	install, a part opened from the command line and with	Not a three-item list: clause, two-item phrase, or source syntax
+README.md	it, good and bad	Not a three-item list: clause, two-item phrase, or source syntax
+README.md	menu, the wizards and their	Not a three-item list: clause, two-item phrase, or source syntax
+README.md	parody, and not affiliated with or a	Not a three-item list: clause, two-item phrase, or source syntax
+README.md	time, in a row or round	Not a three-item list: clause, two-item phrase, or source syntax
+README.md	wizard, for the bend radius and K-factor	Not a three-item list: clause, two-item phrase, or source syntax
+ROADMAP.md	patterns, a row or a	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/README.md	Pascal, built with Free Pascal and Lazarus	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/README.md	Wizard, Advanced and its	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/README.md	pattern, undo and redo	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/README.md	sample, writes it back and compares	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/README.md	tray, and checks that every mesh is closed and faces	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/containers/x86/Containerfile	04, plus a virtual X screen and xdotool	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/dist-readme.txt	items, switch Turbo on and wait	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/fdialogs.pas	understand, then stops and pretends'	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/fmain.pas	0, 'Choose a material and a	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/fpart.pas	TPaintBox, wireframe or shaded	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/fwizard.pas	more, and the K-factor between 0 and 1	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/ucommands.pas	Metal, Flat Pattern folds the part and unfolds	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/ucommands.pas	bigger, or the holes fewer or smaller	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/ucommands.pas	drive, in this day and age	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/ucommands.pas	feature, for New and for	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/ucommands.pas	zero, and the angle between 1 and 180	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/ucommands.pas	zero, and the depth zero or more	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/ucommands.pas	zero, the bend radius zero or more	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/udocs.pas	MsgBox, with the same flags and answers	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/uimport.pas	APath, fmOpenRead or fmShareDenyNone	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/uimport.pas	Hole', 'a clearance or tapped	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/uimport.pas	Revolve', 'a two-sided or symmetric	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/uimport.pas	s, 'a line that isn''t horizontal or vertical'	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/uimport.pas	s, 'a shape that isn''t a rectangle or a	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/uimport.pas	sWhat, 'on an extrude that already has a fillet or chamfer'	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/ukernel.pas	frame, or one only moved up or down	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/ukernel.pas	patterns, fillets and chamfers	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/ukernel.pas	rectangle, all or none	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/ukernel.pas	rectangle, and its bottom and top	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/umesh.pas	meet, -1 if they overlap or touch	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/umesh.pas	through, fillets and chamfers	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/umodel.pas	APath, fmOpenRead or fmShareDenyNone	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/usheet.pas	slitU, where the flange starts or ends	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/uview.pas	255, rgb and 255	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/src/uzip.pas	length, or -1 when the file isn't a ZIP or has	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/tests/coretest.pas	p, fmOpenRead or fmShareDenyNone	Not a three-item list: clause, two-item phrase, or source syntax
+delphi/tests/ui-2000.sh	pattern, undo and redo	Not a three-item list: clause, two-item phrase, or source syntax
+dist/README.TXT	parody, not affiliated with or a	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/README.md	pattern, undo and redo	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/README.md	solids, and that the STL and the	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/dist-readme.txt	parody, not affiliated with or a	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/app.bas	and, every 15 minutes or so	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/app.bas	bigger, or the holes fewer or smaller	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/app.bas	feature, for New and for	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/app.bas	logo, a block with filleted edges and a	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/app.bas	zero, and the depth zero or more	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/dialogs.bas	understand, then stops and pretends	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/eggs.bas	clock, read and never	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/kernel.bas	corners, is all or nothing	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/kernel.bas	frame, or one only moved up or down	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/kernel.bas	patterns, fillets and chamfers	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/kernel.bas	rectangle, all or none	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/mesh.bas	all, -1 if they overlap or touch	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/mesh.bas	outline, and get down to its top or further	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/model.bas	it, directly or not	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/model.bas	read, upgraded and never	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/model.bas	text, cut or padded	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/model.bas	yet, for Extrude and Revolve	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/remote.bas	name, or x and y	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/sheetmetal.bas	Metal, Flat Pattern folds the part and unfolds	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/sheetmetal.bas	rectangle, and its bottom and top	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/sheetmetal.bas	slitU, where the flange starts or ends	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/sheetmetal.bas	zero, and the angle between 1 and 180	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/sheetmetal.bas	zero, the bend radius zero or more	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/tutor.bas	Sketch1, Extrude1 and so	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/tutor.bas	feature, click it in the timeline and key	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/view.bas	pixels, before zoom and pan	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/wizards.bas	more, and the K-factor between 0 and 1	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/wizards.bas	thickness, then the bend radius and K-factor	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/src/zip.bas	length, or -1 when the file isn't a ZIP or has	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/tests/core_test.bas	bottom, with a filleted boss and a	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/tests/core_test.bas	end, or what failed and exits	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/tests/ui13.txt	fillet, then a chamfer on the front and back	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/tests/ui13.txt	pattern, undo and redo	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/tools/arm-rtlib.sh	C, and gcc here compiles and links	Not a three-item list: clause, two-item phrase, or source syntax
+rust/README.md	240, in 16 bit colour or the	Not a three-item list: clause, two-item phrase, or source syntax
+rust/README.md	cube, mouse drag turns it and the	Not a three-item list: clause, two-item phrase, or source syntax
+rust/README.md	day, with depth buffer or painter's	Not a three-item list: clause, two-item phrase, or source syntax
+rust/README.md	measurement, without board startup or a	Not a three-item list: clause, two-item phrase, or source syntax
+rust/README.md	probe, not startup code or a	Not a three-item list: clause, two-item phrase, or source syntax
+rust/README.md	revolve, through and blind	Not a three-item list: clause, two-item phrase, or source syntax
+rust/README.md	sent, keys and mouse	Not a three-item list: clause, two-item phrase, or source syntax
+rust/docs/validation.md	formats, wireframe and painter	Not a three-item list: clause, two-item phrase, or source syntax
+rust/sc2000-core/README.md	IDs, compacts the timeline and renumbers	Not a three-item list: clause, two-item phrase, or source syntax
+rust/sc2000-core/README.md	corners, is all or nothing	Not a three-item list: clause, two-item phrase, or source syntax
+rust/sc2000-core/README.md	removes, the sides and sizes	Not a three-item list: clause, two-item phrase, or source syntax
+rust/sc2000-core/README.md	size, including Rust metadata and LTO	Not a three-item list: clause, two-item phrase, or source syntax
+rust/sc2000-core/src/expr.rs	arithmetic, including VB error numbers 11 and 13	Not a three-item list: clause, two-item phrase, or source syntax
+rust/sc2000-core/src/model.rs	descendants, preserving names and remapping	Not a three-item list: clause, two-item phrase, or source syntax
+rust/sc2000-core/tests/fillet.rs	edges, bottom back and left	Not a three-item list: clause, two-item phrase, or source syntax
+rust/sc2000-core/tests/fillet.rs	high, less four holes and the	Not a three-item list: clause, two-item phrase, or source syntax
+rust/sc2000-core/tests/fillet.rs	mm, top back and left	Not a three-item list: clause, two-item phrase, or source syntax
+rust/sc2000-core/tests/fillet.rs	tall, with sketch 1 and extrude	Not a three-item list: clause, two-item phrase, or source syntax
+rust/sc2000-desktop/src/lib.rs	history, and a face number per flat or curved	Not a three-item list: clause, two-item phrase, or source syntax
+rust/sc2000-desktop/src/main.rs	click, then arrows and Enter	Not a three-item list: clause, two-item phrase, or source syntax
+rust/sc2000-pixels/src/model.rs	Tiny, independent model for the desktop and board	Not a three-item list: clause, two-item phrase, or source syntax
+rust/sc2000-term/src/lib.rs	cursor, disable wrapping and enable	Not a three-item list: clause, two-item phrase, or source syntax
+setup/BEFORE.TXT	parody, not affiliated with or a	Not a three-item list: clause, two-item phrase, or source syntax
+setup/SolidCraft2000.iss	continue, or Cancel to exit Setup and keep	Not a three-item list: clause, two-item phrase, or source syntax
+src/frmBendTable.frm	more, and the K-factor between 0 and 1	Not a three-item list: clause, two-item phrase, or source syntax
+src/frmMain.frm	later, as Alt and its	Not a three-item list: clause, two-item phrase, or source syntax
+src/frmParams.frm	size, OK and Cancel	Not a three-item list: clause, two-item phrase, or source syntax
+src/frmParams.frm	understand, then stops and pretends	Not a three-item list: clause, two-item phrase, or source syntax
+src/frmUpgrade.frm	licence, Upgrade or Clean	Not a three-item list: clause, two-item phrase, or source syntax
+src/modArt.bas	backdrop, drawn with Line and Circle	Not a three-item list: clause, two-item phrase, or source syntax
+src/modArt.bas	edge, then the seal and its	Not a three-item list: clause, two-item phrase, or source syntax
+src/modCommands.bas	bigger, or the holes fewer or smaller	Not a three-item list: clause, two-item phrase, or source syntax
+src/modCommands.bas	drive, in this day and age	Not a three-item list: clause, two-item phrase, or source syntax
+src/modCommands.bas	feature, for New and for	Not a three-item list: clause, two-item phrase, or source syntax
+src/modCommands.bas	zero, and the depth zero or more	Not a three-item list: clause, two-item phrase, or source syntax
+src/modIcons.bas	size, for Cal and friends	Not a three-item list: clause, two-item phrase, or source syntax
+src/modImport.bas	points, in world X and Y	Not a three-item list: clause, two-item phrase, or source syntax
+src/modKernel.bas	corners, is all or nothing	Not a three-item list: clause, two-item phrase, or source syntax
+src/modKernel.bas	frame, or one only moved up or down	Not a three-item list: clause, two-item phrase, or source syntax
+src/modKernel.bas	rectangle, all or none	Not a three-item list: clause, two-item phrase, or source syntax
+src/modMain.bas	SWITCH, with or without	Not a three-item list: clause, two-item phrase, or source syntax
+src/modMain.bas	line, if there is one and it	Not a three-item list: clause, two-item phrase, or source syntax
+src/modMesh.bas	all, -1 if they overlap or touch	Not a three-item list: clause, two-item phrase, or source syntax
+src/modMesh.bas	outline, and get down to its top or further	Not a three-item list: clause, two-item phrase, or source syntax
+src/modModel.bas	it, directly or not	Not a three-item list: clause, two-item phrase, or source syntax
+src/modModel.bas	yet, for Extrude and Revolve	Not a three-item list: clause, two-item phrase, or source syntax
+src/modRemote.bas	click, press and release	Not a three-item list: clause, two-item phrase, or source syntax
+src/modSheetMetal.bas	Metal, Flat Pattern folds the part and unfolds	Not a three-item list: clause, two-item phrase, or source syntax
+src/modSheetMetal.bas	rectangle, and its bottom and top	Not a three-item list: clause, two-item phrase, or source syntax
+src/modSheetMetal.bas	slitU, where the flange starts or ends	Not a three-item list: clause, two-item phrase, or source syntax
+src/modSheetMetal.bas	solid, for shading and STL	Not a three-item list: clause, two-item phrase, or source syntax
+src/modSheetMetal.bas	zero, and the angle between 1 and 180	Not a three-item list: clause, two-item phrase, or source syntax
+src/modSheetMetal.bas	zero, the bend radius zero or more	Not a three-item list: clause, two-item phrase, or source syntax
+src/modStability.bas	STABLE, so nothing driving the program or testing	Not a three-item list: clause, two-item phrase, or source syntax
+src/modTutor.bas	Sketch1, Extrude1 and so	Not a three-item list: clause, two-item phrase, or source syntax
+src/modTutor.bas	feature, click it in the timeline and key	Not a three-item list: clause, two-item phrase, or source syntax
+src/modView.bas	pixels, before zoom and pan	Not a three-item list: clause, two-item phrase, or source syntax
+tools/ci/smoke.py	holes, a sheet-metal part folded and flat	Not a three-item list: clause, two-item phrase, or source syntax
+tools/impexp.py	does, so a tree that Git or an	Not a three-item list: clause, two-item phrase, or source syntax
+tools/impexp.py	expects, to the project and '	Not a three-item list: clause, two-item phrase, or source syntax
+tools/impexp.py	lacks, if it is the project or a	Not a three-item list: clause, two-item phrase, or source syntax
+tools/impexp.py	refused, because a file exists and --overwrite	Not a three-item list: clause, two-item phrase, or source syntax

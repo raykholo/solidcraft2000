@@ -1,7 +1,7 @@
 # Terminal transport measurements
 
 Measured 2026-11-12 using rustc 1.98.0 (88d9e12ae), release `opt-level="z"`,
-LTO, one codegen unit, aborting panics and stripped output. Builds, tests and
+LTO, one codegen unit, aborting panics, and stripped output. Builds, tests and
 clippy ran in the release configuration.
 The release demo's `--measure` mode counts bytes using the actual encoder.
 
@@ -68,7 +68,7 @@ Ctrl-L handling and the input decoder, retained through `core::hint::black_box`.
 
 The `.rlib` includes Rust metadata and LTO IR, so it is not the flash cost.
 The 7,878-byte linked fixture is a reproducible approximation of retained
-transport code; board startup, serial driver and final monomorphizations can
+transport code; board startup, serial driver, and final monomorphizations can
 change the result. Its previous-cell buffer is stack storage, not `.bss`:
 **115,200 bytes for 160x60**, plus framebuffer storage and working stack.
 The library borrows this buffer, letting real firmware place it appropriately.
@@ -91,10 +91,10 @@ section and file sizes. No hardware timing or USB throughput was measured.
   the library check also enables all features to include the size example.
 - `cargo fmt --manifest-path rust/Cargo.toml --all --check` and
   `git diff --check`: **passed**.
-- Queued release demo build, RISC-V library and linked probe builds: **passed**.
+- Queued release demo build, RISC-V library, and linked probe builds: **passed**.
 - PTY smoke test: **6 configurations passed** (shaded, wireframe, 256 colours,
-  16 colours, box filter and test pattern). Checks raw mode, split size probe,
-  Ctrl-L, resize, mode changes, mouse reports, Ctrl-Q, exit sequences and exact
+  16 colours, box filter, and test pattern). Checks raw mode, split size probe,
+  Ctrl-L, resize, mode changes, mouse reports, Ctrl-Q, exit sequences, and exact
   restoration of the original termios settings.
 
 CI runs the full workspace, formatting, clippy, the RISC-V release builds and

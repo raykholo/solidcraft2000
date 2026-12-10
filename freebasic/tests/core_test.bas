@@ -3,7 +3,7 @@
 ' It checks, with no screen:
 '   - the .sc2 file format byte for byte (open every sample, save it, compare),
 '   - that an .sc98 part opens, upgrades, and is saved as SC2K version 6,
-'   - that fillets, chamfers, hole patterns and side-face bodies mesh into
+'   - that fillets, chamfers, hole patterns, and side-face bodies mesh into
 '     closed solids (every triangle edge meets exactly one the other way round),
 '   - that the STL and the flat pattern's DXF get written.
 ' Prints "ALL OK" at the end, or what failed and exits 1.
@@ -43,6 +43,14 @@ End Sub
 
 ' An empty fixed-length string is spaces in the samples (tools/mksample.py) and NULs
 ' from VB, which leaves one nobody assigned alone. Both are the same field.
+Dim listWords(0 To 3) As String = {"a", "b", "c", "d"}
+Check EnglishList(listWords(), 0, "and") = "", "English list 0"
+Check EnglishList(listWords(), 1, "and") = "a", "English list 1"
+Check EnglishList(listWords(), 2, "and") = "a and b", "English list 2"
+Check EnglishList(listWords(), 3, "and") = "a, b, and c", "English list 3"
+Check EnglishList(listWords(), 4, "and") = "a, b, c, and d", "English list 4"
+Check EnglishList(listWords(), 3, "or") = "a, b, or c", "English alternatives"
+
 Function Blank(ByVal s As String) As String
     Dim i As Long
     For i = 0 To Len(s) - 1

@@ -1,7 +1,7 @@
 Attribute VB_Name = "modCommands"
 ' modCommands - everything is a command.
 '
-' The toolbar, the menus and the keyboard all call RunCommand with the same
+' The toolbar, the menus, and the keyboard all call RunCommand with the same
 ' key, so there is exactly one copy of each command. (The 1999 way was three
 ' copies, one per Click handler, all subtly different. See README.)
 Option Explicit
@@ -105,7 +105,7 @@ Private Sub CmdOpen()
     OpenPartFile sPath
 End Sub
 
-' Opens one part, design or SolidCraft 98 part: from File > Open, or named on
+' Opens one part, design, or SolidCraft 98 part: from File > Open, or named on
 ' the command line (a double-click in Explorer, once Setup has registered .sc2).
 Public Sub OpenPartFile(ByVal sPath As String)
     Dim slot As Integer, p As frmPart
@@ -319,7 +319,7 @@ Private Sub CmdRevolve()
     If AskFeature(Docs(p.DocIndex), 0, f) Then Commit p, f
 End Sub
 
-' The extrude picked in the tree or timeline (a hole, a fillet or a chamfer
+' The extrude picked in the tree or timeline (a hole, a fillet, or a chamfer
 ' counts as its extrude), or 0.
 Private Function SelectedExtrude(p As frmPart) As Integer
     Dim b As Integer

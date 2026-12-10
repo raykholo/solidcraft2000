@@ -1,4 +1,4 @@
-//! Parts, feature history, fillets and chamfers, compatible .sc2 and .sc98 files, meshes and binary STL.
+//! Parts, feature history, fillets, and chamfers, compatible .sc2 and .sc98 files, meshes, and binary STL.
 //!
 //! The pixel boundary uses f32 vertices and face normals; file dimensions retain
 //! double precision. See the crate README for feature parameters and import.

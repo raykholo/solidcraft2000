@@ -1,5 +1,5 @@
 { fDialogs - the number dialog every command uses, About (with the WIN98
-  credits, DLL Hell and the DELPHI component palette), the splash, the
+  credits, DLL Hell, and the DELPHI component palette), the splash, the
   floppy copy and the blue screen. Forms built in code, at runtime. }
 unit fDialogs;
 

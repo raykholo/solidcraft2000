@@ -329,7 +329,7 @@ End Function
 
 ' The oldest version that can hold this part, so a part without anything
 ' from Service Pack 1 still opens in SolidCraft 2000 1.0. One with a chamfer,
-' a hole pattern, a fillet on chosen edges or a sketch on a side face tells
+' a hole pattern, a fillet on chosen edges, or a sketch on a side face tells
 ' 1.0 to get Service Pack 1,
 ' which is the truth.
 Private Function SaveVersion(d As TDesign) As Integer

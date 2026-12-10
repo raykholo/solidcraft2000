@@ -68,7 +68,7 @@ holds, use two features (a hidden helper kind is fine), or add fields to
 ## What the reference engine does
 
 - **Base Flange** from a rectangle sketch with square corners: a plate as thick
-  as the bend table says. Its thickness, inside bend radius and K-factor are
+  as the bend table says. Its thickness, inside bend radius, and K-factor are
   used by every bend in the part.
 - **Edge Flange** on one of the four edges of the base: a bend of any angle up
   to 180 degrees, then a straight leg. Bend relief is none, rectangular,
@@ -120,7 +120,7 @@ of it has to be as it would have been in 2000, and that means:
   something you've already answered. The Bend Table Wizard is the house style.
 - **Dialogs in dialogs.** An Advanced... button opens a dialog over the
   dialog, and changing anything in it gets an "Are you sure?" over that.
-- **Numbers for choices.** Which edge? Type 0, 1, 2 or 3. Which relief? 0 to 3,
+- **Numbers for choices.** Which edge? Type 0, 1, 2, or 3. Which relief? 0 to 3,
   explained in the prompt. Every number goes through `frmParams`, the one
   dialog with the one column of text boxes.
 - **8.3 file names.** Anything the engine writes is called `MOUNTI~1.DXF`,
@@ -133,8 +133,8 @@ of it has to be as it would have been in 2000, and that means:
 
 And the rules that apply to all of SolidCraft 2000:
 
-- **It's a parody, not a copy.** Original code, original wording and original
-  art only. No other CAD program's names, icons, dialogs or wording, and
+- **It's a parody, not a copy.** Original code, original wording, and original
+  art only. No other CAD program's names, icons, dialogs, or wording, and
   nothing that looks like a real company's product.
 - **Nothing is ever lost.** The jokes are on screen only. Don't touch files
   the user didn't ask to write, and never break a part.

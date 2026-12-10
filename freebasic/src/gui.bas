@@ -1,4 +1,4 @@
-' gui.bas - events, modal dialogs, message boxes, the number dialog and the
+' gui.bas - events, modal dialogs, message boxes, the number dialog, and the
 ' file dialog, all drawn in the Windows 98 style.
 '
 ' Dialogs are modal the VB way: MsgBox and friends run their own event loop
@@ -66,7 +66,7 @@ Declare Sub AppEvent(ByRef ev As UIEvent)
 Declare Sub AppTick()
 Declare Sub RemoteStep()
 
-' ---- the script: clicks, keys and screenshots from a file ----
+' ---- the script: clicks, keys, and screenshots from a file ----
 
 Dim Shared ScriptLines() As String
 Dim Shared ScriptPos As Long

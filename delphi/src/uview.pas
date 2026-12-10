@@ -1,4 +1,4 @@
-{ uView - projection, orbit and the wireframe, one line at a time. A port of
+{ uView - projection, orbit, and the wireframe, one line at a time. A port of
   the Windows version's modView. }
 unit uView;
 
@@ -9,7 +9,7 @@ interface
 uses Graphics, uModel, uKernel;
 
 const
-  ISO_YAW = 135;             // looking at the front, right and top
+  ISO_YAW = 135;             // looking at the front, right, and top
   ISO_PITCH = 35.264;
 
 type

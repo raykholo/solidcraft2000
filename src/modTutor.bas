@@ -19,7 +19,7 @@ End Sub
 
 Private Sub LoadTopics()
     If mN Then Exit Sub
-    Topic "box cube block plate brick rectangle rectangular square slab", "A box, cube, block or plate: menu Sketch > Rectangle... (key r). Type the Width, key tab, the Height, key enter. Then menu Features > Extrude... (key e), type the thickness, key enter. A cube has all three the same.", "menu Sketch > Rectangle..."
+    Topic "box cube block plate brick rectangle rectangular square slab", "A box, cube, block, or plate: menu Sketch > Rectangle... (key r). Type the Width, key tab, the Height, key enter. Then menu Features > Extrude... (key e), type the thickness, key enter. A cube has all three the same.", "menu Sketch > Rectangle..."
     Topic "cylinder cylindrical rod disc disk circle shaft peg tube diameter", "A cylinder or disc: menu Sketch > Circle... (key c). Type the Radius, which is half the diameter, key enter. Then menu Features > Extrude... (key e), type the height, key enter.", "menu Sketch > Circle..."
     Topic "hole holes drill drilled bore through", "A hole: make the solid first. Then menu Features > Hole... (key h): Diameter, key tab, Depth (0 goes all the way through), key tab, Centre X, key tab, Centre Y, key enter. Centre X and Y are measured from the origin (0, 0), not from a corner. For several holes in a row or round a bolt circle, see how pattern.", "menu Features > Hole..."
     Topic "pattern patterns row rows array bolt circle pcd ring several many equally spaced", "New in Service Pack 1: the Hole dialog (menu Features > Hole..., key h) makes a pattern. Count is how many holes. For a row: Bolt circle dia. 0, Row spacing is the distance between centres, Angle is the row's direction (0 along X, 90 along Y); the row starts at Centre X, Y. For a bolt circle: Bolt circle dia. is the circle the centres sit on, round Centre X, Y, and Angle is where the first hole sits.", "menu Features > Hole..."
@@ -84,7 +84,7 @@ Public Function TopicList() As String
     TopicList = s
 End Function
 
-' How many letters to add, drop or change to turn a into b.
+' How many letters to add, drop, or change to turn a into b.
 Public Function EditDistance(ByVal a As String, ByVal b As String) As Long
     Dim d() As Long, i As Long, j As Long, c As Long
     ReDim d(0 To Len(a), 0 To Len(b))

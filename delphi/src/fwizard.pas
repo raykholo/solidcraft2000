@@ -207,7 +207,7 @@ begin
     1: begin
          Title.Caption := 'License Agreement';
          Body.Caption := 'Please read the following license agreement.' + s2 +
-           'SolidCraft 2000 is free software under the MIT License: you may use, copy, change and ' +
+           'SolidCraft 2000 is free software under the MIT License: you may use, copy, change, and ' +
            'give away copies of it, as long as the copyright notice goes with them. It comes with no ' +
            'warranty of any kind, express, implied, or rounded.' + s2 +
            'Do you accept all the terms of the license agreement?';

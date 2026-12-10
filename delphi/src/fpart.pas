@@ -229,7 +229,7 @@ begin
   if Assigned(OnActivatePart) then OnActivatePart(Self);
 end;
 
-{ ---- the caption bar: title, and minimise, maximise and close ---- }
+{ ---- the caption bar: title, and minimise, maximise, and close ---- }
 
 function TPartWindow.ButtonAt(x: Integer): Integer;
 var

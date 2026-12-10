@@ -994,7 +994,7 @@ def _self_test():
                 export_project(rt, b)
                 eq(disk_listing(b) == disk_listing(a), True, 'the two trees differ')
                 eq(read_parsed(rt)['name'], 'CustomControlsPackage', 'root name')
-            test('sample.twinpack survives export, import and export again',
+            test('sample.twinpack survives export, import, and export again',
                  t_sample_disk)
 
     finally:
@@ -1027,7 +1027,7 @@ The exit code says what happened, so the output need not be read:
   1  failed for another reason, such as a file that could not be written
   2  a mistake in the command line
   3  refused, because a file exists and --overwrite is not set
-  4  the project file, the folder or the file to print does not exist
+  4  the project file, the folder, or the file to print does not exist
   5  the project file is damaged or is not one, or the folder has no Settings
   6  done, with a warning: the folder holds files the project does not,
      or the project holds one name twice"""
