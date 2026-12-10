@@ -4,7 +4,7 @@ Attribute VB_Name = "modClassic"
 ' The list view needs version 6 of the common controls (see
 ' SolidCraft2000.exe.manifest), and version 6 draws everything in the current
 ' Windows theme. Turning the theme off per window gives back flat grey
-' buttons, sunken boxes and square headers.
+' buttons, sunken boxes, and square headers.
 ' Also home to TextAt, because Print forgets ForeColor under twinBASIC.
 ' (On Error Resume Next lives in ClassicLook: the never-crash policy, for once correct.)
 Option Explicit

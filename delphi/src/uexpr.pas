@@ -8,7 +8,7 @@ unit uExpr;
 interface
 
 var
-  ExprError: Integer;        // 0, 11 or 13 after Evaluate
+  ExprError: Integer;        // 0, 11, or 13 after Evaluate
 
 function Evaluate(const s: string): Double;
 { What VB's Val makes of it: the digits and one dot from the start. }

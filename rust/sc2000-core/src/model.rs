@@ -108,7 +108,7 @@ pub struct Feature {
     /// The record's three spare doubles. A fillet or chamfer keeps the top sides
     /// it leaves sharp in `[0]` and the bottom sides it takes in `[1]`; a sketch
     /// keeps which face of its extrude it sits on in `[0]`; a hole pattern keeps
-    /// its bolt circle, spacing and angle here. All kept so a file saves back as read.
+    /// its bolt circle, spacing, and angle here. All kept so a file saves back as read.
     pub reserved: [Dimension; 3],
 }
 impl Feature {
@@ -321,7 +321,7 @@ pub fn fmt_number(value: Dimension, places: u32) -> String {
     s
 }
 
-/// "", " front and back", " front, right and left": which sides, for a description.
+/// "", " front and back", " front, right, and left": which sides, for a description.
 pub fn sides_text(mask: u8) -> String {
     const NAMES: [&str; 4] = ["front", "right", "back", "left"];
     if mask == crate::kernel::SIDES_ALL || mask == 0 {
@@ -331,16 +331,26 @@ pub fn sides_text(mask: u8) -> String {
         .filter(|k| mask >> k & 1 != 0)
         .map(|k| NAMES[k])
         .collect();
+    alloc::format!(" {}", english_list(&words, "and"))
+}
+
+/// Join English items with a serial comma for three or more items.
+pub fn english_list(words: &[&str], conjunction: &str) -> String {
     let mut s = String::new();
-    for (k, w) in words.iter().enumerate() {
-        s += if k == 0 {
-            " "
-        } else if k + 1 == words.len() {
-            " and "
-        } else {
-            ", "
-        };
-        s += w;
+    for (k, word) in words.iter().enumerate() {
+        if k > 0 {
+            if k + 1 == words.len() {
+                if words.len() > 2 {
+                    s += ",";
+                }
+                s += " ";
+                s += conjunction;
+                s += " ";
+            } else {
+                s += ", ";
+            }
+        }
+        s += word;
     }
     s
 }

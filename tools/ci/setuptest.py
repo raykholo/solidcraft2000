@@ -8,7 +8,7 @@
 3. The installed program opens a part named on its command line (through
    the remote control, to check it), and a double-click on a .sc2 opens it
    (a screenshot).
-4. A silent uninstall takes the files, the file types and the setting away.
+4. A silent uninstall takes the files, the file types, and the setting away.
 
 Fails if any of it doesn't happen.
 """

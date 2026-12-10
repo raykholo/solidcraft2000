@@ -1,5 +1,5 @@
 ' zip.bas - reads one file out of a ZIP archive, with its own Deflate
-' decoder (RFC 1951: stored, fixed and dynamic Huffman blocks, canonical
+' decoder (RFC 1951: stored, fixed, and dynamic Huffman blocks, canonical
 ' codes, one bit at a time). A port of the Windows version's modZip.
 ' Errors go in ZipErr; a function that hits one returns at once.
 

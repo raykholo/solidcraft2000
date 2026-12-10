@@ -44,7 +44,7 @@ will say so.
 
 | Crate | What it is |
 |---|---|
-| `sc2000-core` | Parts, features (sketch, extrude, revolve, hole, fillet, chamfer), editing and rebuild, `.sc2` and `.sc98` files byte for byte, meshes and STL. `no_std`. |
+| `sc2000-core` | Parts, features (sketch, extrude, revolve, hole, fillet, chamfer), editing and rebuild, `.sc2` and `.sc98` files byte for byte, meshes, and STL. `no_std`. |
 | `sc2000-pixels` | The SolidCraft 2000 look drawn by hand into a framebuffer: font, icons, widgets, the 3D view (wireframe and shaded). `no_std`. |
 | `sc2000-desktop` | A desktop window showing the classic 640 x 480 or compact 320 x 240 layout, and the adapter that shows a core part. |
 | `sc2000-term` | The screen as ANSI terminal output (half-blocks for shaded, Braille dots for wireframe), only changed cells sent, keys and mouse back. `no_std`. |
@@ -67,10 +67,10 @@ cargo run -p sc2000-desktop --release -- --open "../samples/Filleted Plate.sc2"
 
 Drag with the left mouse button to orbit; right-drag to pan. The wheel,
 `+` and `-` zoom. `S` switches shaded/wireframe, `I` restores isometric,
-`F` fits the part. Click menus or use Alt+F/E/S/T/V/W/H, arrows and Enter.
+`F` fits the part. Click menus or use Alt+F/E/S/T/V/W/H, arrows, and Enter.
 `Tab` opens the compact Tools / Features drawer; Escape closes it. Up/Down
 select a feature; Enter opens its number dialog. Number dialogs accept
-numeric input, Backspace, Tab, Enter and Escape. Large compact dialogs have
+numeric input, Backspace, Tab, Enter, and Escape. Large compact dialogs have
 three fields per page; **More fields >** and Tab reach every field.
 
 With no `--open` the demo is a small mounting plate with a rectangular boss.
@@ -82,13 +82,13 @@ desktop never writes designs, and its File commands display a message box.
 ## Pixels: drawing and integration
 
 `sc2000-pixels` is `no_std`, forbids unsafe code, and uses no heap. Its only
-dependency is `libm`. Font widths, all 256 glyphs and all 17 icons are const
+dependency is `libm`. Font widths, all 256 glyphs, and all 17 icons are const
 ports of the FreeBASIC artwork of SolidCraft 98, reproduced by
 `python3 tools/port-art.py` (the checked-in copies the test compares to are in
 `sc2000-pixels/tests/fixtures/`). The SolidCraft 2000 colours (a warmer grey face, grey-teal where
 SolidCraft 98 was navy, the art's light grey following the face), six bevel styles, dotted tree connectors,
 title gradients, menus, toolbar, MHz display, buttons, tree, timeline,
-status bar, message boxes and number dialogs follow the FreeBASIC edition.
+status bar, message boxes, and number dialogs follow the FreeBASIC edition.
 RGB565 quantization and the compact arrangement necessarily change some
 pixels; these goldens establish this port's baseline, not cross-language
 pixel equivalence.
@@ -112,13 +112,13 @@ No unsafe framebuffer boundary is needed for these memory backends.
 `App::new(layout, part)`, `App::event` and `App::render` share layout and hit
 testing between hosts. `Action::Command` identifies commands and
 `Action::Parameters` carries the accepted numeric fields. The host owns
-model mutation, file dialogs and expression evaluation. Window decorations
-are drawn; OS-style MDI dragging, resizing and multiple documents are outside
+model mutation, file dialogs, and expression evaluation. Window decorations
+are drawn; OS-style MDI dragging, resizing, and multiple documents are outside
 this demo. `sc2000-desktop` uses minifb's X11 backend and a persistent buffer;
 no toolkit paints any controls.
 
 The view uses the reference orthographic projection (135° yaw, 35.264°
-pitch), 10 mm grid, axis triad and viewer-relative flat lighting. Select
+pitch), 10 mm grid, axis triad, and viewer-relative flat lighting. Select
 `Visibility::Depth` for interpolated per-pixel depth plus face IDs, or
 `Visibility::Painter` for centroid sorting without a depth buffer. Painter
 sorting is approximate for intersecting triangles. Degenerate, non-finite
@@ -151,7 +151,7 @@ cargo fmt --all --check
 Seven checked-in little-endian RGB565 buffers cover the artwork, controls,
 number and message dialogs, and depth/painter/wireframe views. Tests also
 check clipping, palette conversion, short buffers, non-finite meshes,
-intersecting surfaces, menu dispatch, drawer controls and all seven numeric
+intersecting surfaces, menu dispatch, drawer controls, and all seven numeric
 fields in both layouts. Desktop tests decode and compare the two PNGs,
 exercise modal/drawer rendering and indexed output, and time a distinct
 300-triangle cylinder (100 top triangles and 200 wall triangles).
@@ -208,7 +208,7 @@ True colour and nearest-neighbour sampling are the defaults. `--measure`
 prints deterministic byte counts without entering raw mode. It measures both
 display modes and all three colour choices.
 
-Ctrl-Q exits and restores the screen, cursor, mouse modes, wrapping and raw
+Ctrl-Q exits and restores the screen, cursor, mouse modes, wrapping, and raw
 mode. S switches shading, P switches the test card, B switches filtering,
 Space pauses, Left/Right turns the cube, mouse drag turns it and the wheel
 zooms. Ctrl-L redraws. Native size changes are polled every 250 ms; startup
@@ -217,7 +217,7 @@ also sends a cursor-position probe. The demo supports up to 320x120 cells.
 ## Terminal screen: board integration
 
 `sc2000-term` is `no_std`, has no dependencies and uses no allocation or unsafe
-code. Supply a tightly packed framebuffer slice, dimensions and a `Write`
+code. Supply a tightly packed framebuffer slice, dimensions, and a `Write`
 adapter whose `write_all` sends every byte or returns an error. A slice of
 `u16` is RGB565; `Rgb` is RGB888; `Palette16` indexes the conventional ANSI
 palette. Implement the small `Pixel` trait for another pixel representation
@@ -245,7 +245,7 @@ fn picture<W: Write>(serial: &mut W, pixels: &[u16; 8]) -> Result<(), W::Error> 
 
 Send `ENTER` once and `EXIT` on exit, including error exits. These enter an
 alternate screen, hide the cursor, disable wrapping (including at the bottom
-right), and enable mouse modes 1000, 1002 and 1006. They restore those modes
+right), and enable mouse modes 1000, 1002, and 1006. They restore those modes
 on exit. They assume the usual initial state: mouse off, cursor visible,
 wrapping on. Buffer small writes in the serial adapter if that is cheaper
 than sending them individually. After a transport error the encoder marks
@@ -257,7 +257,7 @@ to `Encoder::handle_event`. If no reply arrives, use `Size::default()`:
 state. Allocate a larger buffer if larger terminals are supported; a rejected
 resize leaves the old dimensions intact. `handle_event` also handles Ctrl-L.
 Use `redraw()` after any external screen writes or reconnect, and `configure()`
-to change display mode, palette or sampling.
+to change display mode, palette, or sampling.
 
 `Decoder::feed` accepts arbitrary fragments, including UTF-8. It calls a
 callback for each event, so no event queue is allocated. Escape is inherently
@@ -323,7 +323,7 @@ cargo build --manifest-path rust/Cargo.toml --release -p sc2000-term --features 
 ```
 
 The fixture retains the encoder (both modes, all palettes), input decoder,
-RGB565, filtering, diffing and resize through `black_box`. It is for size
+RGB565, filtering, diffing, and resize through `black_box`. It is for size
 measurement, without board startup or a real serial driver. It places the
 previous cells on the stack, so it is not ready-to-flash board firmware.
 See [MEASUREMENTS.md](MEASUREMENTS.md) for measured flash/storage and wire costs.

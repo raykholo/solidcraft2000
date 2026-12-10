@@ -40,7 +40,7 @@ End Sub
 
 ' ---- Frames (Service Pack 1: sketches on side faces) ----
 '
-' Every sketch has a frame: where its X, Y and Z go in the world. A sketch on
+' Every sketch has a frame: where its X, Y, and Z go in the world. A sketch on
 ' the ground or on a top face has the world's (and its Z, from SketchZ). A
 ' sketch on a side face of an extrude has that face's: X runs along the face
 ' (to the right, looking at it from outside), Y up it from the extrude's
@@ -144,7 +144,7 @@ Function FrameOf(ByRef d As TDesign, ByVal i As Long) As TFrame
     Return q
 End Function
 
-' The frame extrude, revolve or hole i is built in.
+' The frame extrude, revolve, or hole i is built in.
 Function BodyFrame(ByRef d As TDesign, ByVal i As Long) As TFrame
     Select Case d.F(i).Kind
     Case FK_EXTRUDE, FK_REVOLVE

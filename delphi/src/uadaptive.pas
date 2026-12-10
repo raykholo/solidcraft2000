@@ -1,6 +1,6 @@
 { uAdaptive - Personalized Menus, new in 2000.
 
-  The File, Features and View menus show only the items you use. The rest
+  The File, Features, and View menus show only the items you use. The rest
   wait behind "Show all items" at the bottom, which shows them all. Use an
   item and it stays in the short menu from then on (for this run: nothing is
   written anywhere). Keyboard shortcuts of hidden items don't work, because

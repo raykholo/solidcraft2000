@@ -131,7 +131,7 @@ Attribute VB_Exposed = False
 ' or start SolidCraft2000.exe with /UPGRADE.
 '
 ' Like every wizard of its day it asks a lot and does nothing much. This one
-' does nothing at all: it reads no files, writes no files and changes no
+' does nothing at all: it reads no files, writes no files, and changes no
 ' settings. SolidCraft 98 was one EXE and so is SolidCraft 2000; the upgrade
 ' that matters happens when you open an .sc98 part.
 Option Explicit

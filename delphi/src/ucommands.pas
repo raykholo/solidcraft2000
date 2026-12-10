@@ -1,6 +1,6 @@
 { uCommands - everything is a command.
 
-  The toolbar, the menus and the keyboard all call RunCommand with the same
+  The toolbar, the menus, and the keyboard all call RunCommand with the same
   key, so there is exactly one copy of each command. (The 1999 way was three
   copies, one per OnClick, all subtly different.) }
 unit uCommands;
@@ -873,7 +873,7 @@ begin
   Result.Kind := AKind;
 end;
 
-{ The extrude picked in the tree or timeline (a hole, a fillet or a chamfer
+{ The extrude picked in the tree or timeline (a hole, a fillet, or a chamfer
   counts as its extrude), or 0. }
 function SelectedExtrude(p: TPartWindow): Integer;
 var

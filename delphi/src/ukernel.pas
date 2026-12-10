@@ -32,7 +32,7 @@ type
   TDoubleArray = array of Double;
   TFeatureArray = array of TFeature;
 
-  { Where a sketch's X, Y and Z go in the world (Service Pack 1: a sketch on
+  { Where a sketch's X, Y, and Z go in the world (Service Pack 1: a sketch on
     a side face has the face's). }
   TFrame = record
     OX, OY, OZ: Double;
@@ -180,7 +180,7 @@ begin
   Result := q;
 end;
 
-{ The frame extrude, revolve or hole i is built in. }
+{ The frame extrude, revolve, or hole i is built in. }
 function BodyFrame(const d: TDesign; i: Integer): TFrame;
 begin
   case d.F[i].Kind of

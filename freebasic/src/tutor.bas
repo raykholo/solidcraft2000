@@ -16,11 +16,11 @@ End Sub
 
 Sub LoadTopics()
     If TopicN Then Exit Sub
-    TutorTopic "box cube block plate brick rectangle rectangular square slab", "A box, cube, block or plate: menu Sketch > Rectangle... (key r). Type the Width, key tab, the Height, key enter. Then menu Features > Extrude... (key e), type the thickness, key enter. A cube has all three the same.", "menu Sketch > Rectangle..."
+    TutorTopic "box cube block plate brick rectangle rectangular square slab", "A box, cube, block, or plate: menu Sketch > Rectangle... (key r). Type the Width, key tab, the Height, key enter. Then menu Features > Extrude... (key e), type the thickness, key enter. A cube has all three the same.", "menu Sketch > Rectangle..."
     TutorTopic "cylinder cylindrical rod disc disk circle shaft peg tube diameter", "A cylinder or disc: menu Sketch > Circle... (key c). Type the Radius, which is half the diameter, key enter. Then menu Features > Extrude... (key e), type the height, key enter.", "menu Sketch > Circle..."
     TutorTopic "hole holes drill drilled bore through", "A hole: make the solid first. Then menu Features > Hole... (key h): Diameter, key tab, Depth (0 goes all the way through), key tab, Centre X, key tab, Centre Y, key enter. Centre X and Y are measured from the origin (0, 0), not from a corner. For several holes fill in Count as well: with Bolt circle dia. 0 they go in a row, Row spacing apart, at the Angle; with a bolt circle diameter they go round the centre.", "menu Features > Hole..."
     TutorTopic "pattern patterns bolt circle row rows array many several holes", "A hole pattern is one Hole feature. menu Features > Hole... (key h) has Count (how many), Bolt circle dia. (0 makes a row), Row spacing and Angle after the first four fields. Type the Count, key tab to the others, key enter.", "menu Features > Hole..."
-    TutorTopic "side sides face faces front back left right wall boss", "To sketch on a side of a box, set On feature # in the sketch dialog to the extrude's number, and Face to 1 front, 2 right, 3 back or 4 left. X then runs along the face, Y goes up it from the extrude's bottom, and Height above that is how far out. Extrude it to grow a boss from that side.", ""
+    TutorTopic "side sides face faces front back left right wall boss", "To sketch on a side of a box, set On feature # in the sketch dialog to the extrude's number, and Face to 1 front, 2 right, 3 back, or 4 left. X then runs along the face, Y goes up it from the extrude's bottom, and Height above that is how far out. Extrude it to grow a boss from that side.", ""
     TutorTopic "extrude extrusion solid thick thickness thicken pull", "Extrude makes the last sketch solid: menu Features > Extrude... (key e), type the depth, key enter.", "menu Features > Extrude..."
     TutorTopic "revolve revolved lathe turn turned spin vase", "Revolve spins the last sketch around the Y axis: menu Features > Revolve... (key v), type the angle (360 for all the way), key enter. The sketch has to be all on one side of X = 0.", "menu Features > Revolve..."
     TutorTopic "fillet fillets round rounded rounding radius edge edges corner corners blend", "A fillet rounds the edges of an extrude: menu Features > Fillet... (key l), type the Radius, key enter. Top sides and Bottom sides pick which sides, added up: 1 front, 2 right, 4 back, 8 left (15 is all four, 0 is none). The four upright edges are rounded by a rectangle's Corner radius instead.", "menu Features > Fillet..."
@@ -79,7 +79,7 @@ Function TopicList() As String
     Return s
 End Function
 
-' How many letters to add, drop or change to turn a into b.
+' How many letters to add, drop, or change to turn a into b.
 Function EditDistance(ByRef a As String, ByRef b As String) As Long
     Dim As Long la = Len(a), lb = Len(b), i, j
     Dim d(0 To la, 0 To lb) As Long

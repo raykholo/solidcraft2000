@@ -393,3 +393,14 @@ fn feature_descriptions_match_the_reference() {
     }
     assert_eq!(p.describe(0), Err(Error::InvalidFeature));
 }
+
+#[test]
+fn english_lists() {
+    use sc2000_core::model::{english_list, sides_text};
+    assert_eq!(english_list(&[], "and"), "");
+    assert_eq!(english_list(&["a"], "and"), "a");
+    assert_eq!(english_list(&["a", "b"], "and"), "a and b");
+    assert_eq!(english_list(&["a", "b", "c"], "and"), "a, b, and c");
+    assert_eq!(english_list(&["a", "b", "c", "d"], "or"), "a, b, c, or d");
+    assert_eq!(sides_text(11), " front, right, and left");
+}

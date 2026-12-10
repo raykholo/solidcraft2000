@@ -1,4 +1,4 @@
-' view.bas - projection, orbit and the wireframe, one line at a time.
+' view.bas - projection, orbit, and the wireframe, one line at a time.
 ' A port of the Windows version's modView. Drawing goes to the current
 ' surface S, whose size is the viewport's.
 
@@ -10,7 +10,7 @@ Type TView
     PanY As Double
 End Type
 
-Const ISO_YAW = 135         ' looking at the front, right and top
+Const ISO_YAW = 135         ' looking at the front, right, and top
 Const ISO_PITCH = 35.264
 
 Sub ResetView(ByRef v As TView)

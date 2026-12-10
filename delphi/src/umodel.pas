@@ -1,7 +1,7 @@
 { uModel - the design, and the .sc2 file.
 
   The file is byte for byte what the Windows version writes with VB's Put:
-  a packed record, 2-byte SmallInts, 8-byte Doubles and fixed strings padded
+  a packed record, 2-byte SmallInts, 8-byte Doubles, and fixed strings padded
   with spaces. Parts move freely between the editions. SolidCraft 98 parts
   (.sc98) are read and upgraded; versions 3 and 4 (smaller records) are read
   and converted. A part is saved as version 6, or 7 if it uses something from
@@ -86,6 +86,7 @@ function SMFmt(v: Double): string;
 function SM_IsSheetMetal(k: Integer): Boolean;
 function SM_UsesSketch(k: Integer): Boolean;
 function FaceName(face: Integer): string;
+function EnglishList(const words: array of string; n: Integer; const conjunction: string): string;
 function SidesText(mask: Integer): string;
 function AddFeature(var d: TDesign; f: TFeature): Integer;
 function FeatureName(const d: TDesign; i: Integer): string;
@@ -249,7 +250,22 @@ begin
   Result := Round(f.Reserved[2]) and SIDES_ALL;
 end;
 
-{ "", " front and back", " front, right and left": which sides, for Describe. }
+{ "", " front and back", " front, right, and left": which sides, for Describe. }
+function EnglishList(const words: array of string; n: Integer; const conjunction: string): string;
+var k: Integer;
+begin
+  Result := '';
+  for k := 0 to n - 1 do begin
+    if k > 0 then begin
+      if k = n - 1 then begin
+        if n > 2 then Result := Result + ',';
+        Result := Result + ' ' + conjunction + ' ';
+      end else Result := Result + ', ';
+    end;
+    Result := Result + words[k];
+  end;
+end;
+
 function SidesText(mask: Integer): string;
 const
   Nm: array[0..3] of string = ('front', 'right', 'back', 'left');
@@ -262,10 +278,7 @@ begin
   n := 0;
   for k := 0 to 3 do
     if mask and (1 shl k) <> 0 then begin w[n] := Nm[k]; Inc(n); end;
-  for k := 0 to n - 1 do
-    if k = 0 then Result := ' ' + w[k]
-    else if k = n - 1 then Result := Result + ' and ' + w[k]
-    else Result := Result + ', ' + w[k];
+  Result := ' ' + EnglishList(w, n, 'and');
 end;
 
 function AddFeature(var d: TDesign; f: TFeature): Integer;

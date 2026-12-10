@@ -30,7 +30,7 @@ floppies, Publish to Web, DLL Hell, the Y2K bug) and everything new in 2000:
 
 - **Fillets** (L) and **chamfers** (M) on the top and bottom edges of an
   extrude, on the sides you add up (1 front, 2 right, 4 back, 8 left): exact in
-  the wireframe, the shaded view and the STL.
+  the wireframe, the shaded view, and the STL.
 - **Hole patterns**: Count, Bolt circle dia., Row spacing and Angle in the Hole
   dialog.
 - **Sketches on side faces**: the Face box, 0 for the top, 1 to 4 for the sides.
@@ -85,7 +85,7 @@ floppies, Publish to Web, DLL Hell, the Y2K bug) and everything new in 2000:
 | `src/ustability.pas`, `uadaptive.pas` | the blue screen's schedule and the Stability Pack; Personalized Menus |
 | `src/ucommands.pas` | every command, one copy each |
 | `src/fmain.pas`, `fpart.pas`, `fdialogs.pas`, `fwizard.pas` | the windows, built in code; the two wizards |
-| `src/uart.pas`, `icondata.inc` | icons (from `tools/mkicons.py`), gradients, the 2000 logo, the starburst and the Y2K sticker |
+| `src/uart.pas`, `icondata.inc` | icons (from `tools/mkicons.py`), gradients, the 2000 logo, the starburst, and the Y2K sticker |
 | `tests/` | `coretest.pas` and the screen tests |
 
 ## Build
@@ -117,7 +117,7 @@ Run from `delphi/`; the samples are in `../samples`.
     podman run --rm -v "$PWD/..":/r:Z -w /r/delphi sc2000-lz-x86 bash tests/x11.sh tests/ui-basic.sh
 
 `coretest` reads every sample, writes it back and compares the bytes, builds a
-filleted block, a chamfered one, a bolt circle, a boss on a side face and a
+filleted block, a chamfered one, a bolt circle, a boss on a side face, and a
 sheet metal tray, and checks that every mesh is closed and faces outward.
 
 The screen tests run the program on a virtual screen and leave screenshots in

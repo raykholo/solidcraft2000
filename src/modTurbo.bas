@@ -5,7 +5,7 @@ Attribute VB_Name = "modTurbo"
 ' slower one for old games. Ours does the opposite of what you'd hope: the
 ' LED says 66 MHz normally and 33 with Turbo on, and Turbo switches on the
 ' authentic 1999 behaviour. Every fake in here is only drawn on screen: it
-' never touches system files, the clock or a disk drive, and never loses
+' never touches system files, the clock, or a disk drive, and never loses
 ' a design.
 Option Explicit
 

@@ -7,7 +7,7 @@
 '
 '   FK_SM_BASE  Base Flange. Ref = a rectangle sketch (square corners).
 '               P1 = thickness T, P2 = inside bend radius R, P3 = K-factor.
-'               Every bend in the part uses this T, R and K.
+'               Every bend in the part uses this T, R, and K.
 '   FK_SM_EDGE  Edge Flange. Ref = the base flange. X = which edge of it
 '               (0 front, 1 right, 2 back, 3 left). P1 = length L of the
 '               straight leg after the bend. P2 = bend angle in degrees, up

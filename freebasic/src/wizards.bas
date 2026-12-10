@@ -1,6 +1,6 @@
 ' wizards.bas - the Upgrade Wizard (Help, Upgrade from SolidCraft 98), the
 ' Bend Table Wizard (Sheet Metal), and the Stability Pack. Ports of the
-' Windows version's frmUpgrade, frmBendTable and modStability.
+' Windows version's frmUpgrade, frmBendTable, and modStability.
 '
 ' Like every wizard of its day they ask a lot and do nothing much. The
 ' Upgrade Wizard does nothing at all: it reads no files, writes no files and
@@ -67,7 +67,7 @@ Sub WizardDraw(ByVal dp As Any Ptr)
 End Sub
 
 ' The frame every wizard shares: the title, the body, two option buttons, a
-' list, Advanced..., and Back, Next and Cancel.
+' list, Advanced..., and Back, Next, and Cancel.
 Sub WizardFrame(ByRef d As TDlg, ByRef sCaption As String)
     Dim As Long i
     d.title = sCaption
@@ -239,7 +239,7 @@ End Function
 Function WizardReadOut(ByVal dp As Any Ptr) As String
     Dim As TDlg Ptr d = dp
     Return "A wizard: a teal picture down the left, with the SolidCraft 2000 logo, and the page on the right. " & _
-        "Back, Next and Cancel along the bottom."
+        "Back, Next, and Cancel along the bottom."
 End Function
 
 Sub ShowUpgrade()
