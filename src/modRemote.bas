@@ -995,7 +995,7 @@ Private Function HelpText() As String
 End Function
 
 ' A menu title, or (with a menu open) one of its items: picked with the
-' keyboard, Alt, and the underlined letter, the way a touch-typist did.
+' keyboard, Alt and the underlined letter, the way a touch-typist did.
 Private Function MenuByName(ByVal nm As String) As Boolean
     Dim hBar As Long, i As Long, s As String, want As String
     want = NormName(nm)
