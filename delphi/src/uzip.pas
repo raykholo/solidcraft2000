@@ -1,5 +1,5 @@
 { uZip - reads one file out of a ZIP archive, with its own Deflate decoder
-  (RFC 1951: stored, fixed and dynamic Huffman blocks, canonical codes, one
+  (RFC 1951: stored, fixed, and dynamic Huffman blocks, canonical codes, one
   bit at a time). A port of the Windows version's modZip: in 1999 you
   couldn't assume the PC could open a ZIP, so we bring our own. }
 unit uZip;

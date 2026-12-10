@@ -139,7 +139,7 @@ Public Sub RefreshNames()
     FillTimeline
 End Sub
 
-' Rebuilds the tree, the timeline and the picture from the design.
+' Rebuilds the tree, the timeline, and the picture from the design.
 Public Sub RefreshAll(ByVal bFit As Boolean)
     Dim d As Integer
     d = DocIndex

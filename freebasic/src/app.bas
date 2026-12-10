@@ -96,7 +96,7 @@ End Function
 
 ' ---- Personalized Menus (new in 2000) ----
 '
-' The File, Features and View menus show only the items you use. The rest
+' The File, Features, and View menus show only the items you use. The rest
 ' wait behind "Show all items" at the bottom, which opens the menu again with
 ' everything in it. Use an item and it stays in the short menu from then on
 ' (for this run: nothing is written anywhere). Keyboard shortcuts of hidden
@@ -1183,7 +1183,7 @@ Function AskFeature(ByRef d As TDesign, ByVal i As Long, ByRef f As TFeature) As
     Return True
 End Function
 
-' The extrude picked in the tree or timeline (a hole, a fillet or a chamfer
+' The extrude picked in the tree or timeline (a hole, a fillet, or a chamfer
 ' counts as its extrude), or 0.
 Function SelectedExtrude(ByVal p As Long) As Long
     Dim As Long b = Parts(p).selected

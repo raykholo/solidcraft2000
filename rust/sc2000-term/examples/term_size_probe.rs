@@ -1,5 +1,5 @@
 //! Linked size fixture, not board firmware. Exercises both modes, all palettes,
-//! RGB565 input, scaling, diffing, resize, redraw and the streaming input decoder.
+//! RGB565 input, scaling, diffing, resize, redraw, and the streaming input decoder.
 #![cfg_attr(target_arch = "riscv32", no_std)]
 #![cfg_attr(target_arch = "riscv32", no_main)]
 

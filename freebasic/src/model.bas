@@ -238,7 +238,23 @@ Function FinishBottom(ByRef f As TFeature) As Long
     Return CLng(f.Rsv(2)) And SIDES_ALL
 End Function
 
-' "", " front and back", " front, right and left": which sides, for Describe.
+' "", " front and back", " front, right, and left": which sides, for Describe.
+Function EnglishList(w() As String, ByVal n As Long, ByRef conjunction As String) As String
+    Dim As String r
+    For k As Long = 0 To n - 1
+        If k > 0 Then
+            If k = n - 1 Then
+                If n > 2 Then r &= ","
+                r &= " " & conjunction & " "
+            Else
+                r &= ", "
+            End If
+        End If
+        r &= w(k)
+    Next k
+    Return r
+End Function
+
 Function SidesText(ByVal mask As Long) As String
     Dim As String w(0 To 3), r
     Dim As Long n, k
@@ -247,16 +263,7 @@ Function SidesText(ByVal mask As Long) As String
     For k = 0 To 3
         If mask And (2 ^ k) Then w(n) = nm(k): n += 1
     Next k
-    For k = 0 To n - 1
-        If k = 0 Then
-            r = " " & w(k)
-        ElseIf k = n - 1 Then
-            r &= " and " & w(k)
-        Else
-            r &= ", " & w(k)
-        End If
-    Next k
-    Return r
+    Return " " & EnglishList(w(), n, "and")
 End Function
 
 ' "top edges", "top front and back edges, bottom edges": what a fillet takes.
@@ -347,7 +354,7 @@ Dim Shared LastFileError As String
 
 ' The oldest version that can hold this part, so a part without anything
 ' from Service Pack 1 still opens in SolidCraft 2000 1.0. One with a chamfer,
-' a hole pattern, a fillet on chosen edges or a sketch on a side face tells
+' a hole pattern, a fillet on chosen edges, or a sketch on a side face tells
 ' 1.0 to get Service Pack 1, which is the truth.
 Function SaveVersion(ByRef d As TDesign) As Long
     Dim As Long i, v = FILE_VERSION_1_0

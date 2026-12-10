@@ -3,6 +3,10 @@ Attribute VB_Name = "modMain"
 Option Explicit
 
 Sub Main()
+    If UCase$(Trim$(Command$)) = "/LISTTEST" Then
+        TestEnglishList
+        End
+    End If
     InitClock
     StabilityStart
     frmSplash.Show

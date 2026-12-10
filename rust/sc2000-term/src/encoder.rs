@@ -52,7 +52,7 @@ pub enum Error {
     Capacity,
 }
 
-/// Borrows a fixed buffer: no framebuffer copy, heap or maximum-size stack frame.
+/// Borrows a fixed buffer: no framebuffer copy, heap, or maximum-size stack frame.
 pub struct Encoder<'a> {
     previous: &'a mut [Cell],
     size: Size,

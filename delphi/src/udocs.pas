@@ -1,6 +1,6 @@
 { uDocs - the open parts, message boxes, and Turbo (the LED, the clock, Y2K
   and the solver). Every fake here is only drawn on screen: nothing touches
-  system files, the clock or a disk drive. }
+  system files, the clock, or a disk drive. }
 unit uDocs;
 
 {$mode objfpc}{$H+}

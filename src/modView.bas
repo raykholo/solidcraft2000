@@ -11,7 +11,7 @@ Public Type TView
     PanY As Double
 End Type
 
-Public Const ISO_YAW As Double = 135      ' looking at the front, right and top
+Public Const ISO_YAW As Double = 135      ' looking at the front, right, and top
 Public Const ISO_PITCH As Double = 35.264
 
 Public Sub ResetView(v As TView)

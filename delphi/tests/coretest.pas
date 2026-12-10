@@ -1,6 +1,6 @@
 { Checks the core against the Windows version's results, no UI: the .sc2 and
   .sc98 files (read, upgraded, written back byte for byte), fillets and
-  chamfers on chosen sides, hole patterns, side faces and sheet metal, as
+  chamfers on chosen sides, hole patterns, side faces, and sheet metal, as
   meshes that are closed and face outward. Run from delphi/ with ../samples
   next to it. }
 program coretest;
@@ -124,6 +124,12 @@ var
   vol, v0: Double;
   sr: TSearchRec;
 begin
+  Check(EnglishList(['a', 'b', 'c', 'd'], 0, 'and') = '', 'English list 0');
+  Check(EnglishList(['a', 'b', 'c', 'd'], 1, 'and') = 'a', 'English list 1');
+  Check(EnglishList(['a', 'b', 'c', 'd'], 2, 'and') = 'a and b', 'English list 2');
+  Check(EnglishList(['a', 'b', 'c', 'd'], 3, 'and') = 'a, b, and c', 'English list 3');
+  Check(EnglishList(['a', 'b', 'c', 'd'], 4, 'and') = 'a, b, c, and d', 'English list 4');
+  Check(EnglishList(['a', 'b', 'c'], 3, 'or') = 'a, b, or c', 'English alternatives');
   ForceDirectories('tests/out');
   WriteLn('== files');
   if FindFirst('../samples/*.sc2', faAnyFile, sr) = 0 then

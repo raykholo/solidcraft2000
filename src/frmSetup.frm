@@ -38,7 +38,7 @@ Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 ' frmSetup - DLL Hell, re-enacted. Turbo on, Help > About, Shift-click the logo.
 ' A setup program "copies" MSCOMCTL.OCX over itself, gets to 112%, and asks
-' for a restart. Nothing is copied, registered or restarted: it's a picture
+' for a restart. Nothing is copied, registered, or restarted: it's a picture
 ' of a progress bar.
 Option Explicit
 

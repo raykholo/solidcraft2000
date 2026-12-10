@@ -3,7 +3,7 @@ name = "sc2000-core"
 version = "1.2.0"
 edition = "2021"
 license = "MIT"
-description = "SolidCraft 2000 parts, geometry and compatible files"
+description = "SolidCraft 2000 parts, geometry, and compatible files"
 
 [features]
 default = []

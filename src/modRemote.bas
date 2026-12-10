@@ -7,7 +7,7 @@ Attribute VB_Name = "modRemote"
 ' does. Each answer ends with a line holding a single ".".
 '
 '   look                      what's on the screen
-'   click <name>              a button, menu, field, feature or toolbar
+'   click <name>              a button, menu, field, feature, or toolbar
 '   click <x> <y>             button, by the name the read-out gives it
 '   doubleclick <name>|<x> <y>   (a feature in the timeline: edit it)
 '   rightclick <name>|<x> <y>
@@ -598,7 +598,7 @@ Private Function PictureReadOut(f As Form) As String
     Case "frmSetup"
         PictureReadOut = frmSetup.ReadOut()
     Case "frmCredits"
-        PictureReadOut = "A demo-scene credits screen: stars, copper bars and scrolling text. A click or a key closes it."
+        PictureReadOut = "A demo-scene credits screen: stars, copper bars, and scrolling text. A click or a key closes it."
     Case "frmAbout"
         PictureReadOut = "A picture: the SolidCraft 2000 logo, a block with a hole in it."
     Case "frmFloppy"
@@ -995,7 +995,7 @@ Private Function HelpText() As String
 End Function
 
 ' A menu title, or (with a menu open) one of its items: picked with the
-' keyboard, Alt and the underlined letter, the way a touch-typist did.
+' keyboard, Alt, and the underlined letter, the way a touch-typist did.
 Private Function MenuByName(ByVal nm As String) As Boolean
     Dim hBar As Long, i As Long, s As String, want As String
     want = NormName(nm)

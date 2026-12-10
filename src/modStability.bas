@@ -4,7 +4,7 @@ Attribute VB_Name = "modStability"
 '
 ' Every 12 to 18 minutes of running, a blue screen covers everything. It's
 ' frmFatal, a borderless window: any key or click closes it, and nothing
-' underneath is touched. The design, the undo list and the open dialogs are
+' underneath is touched. The design, the undo list, and the open dialogs are
 ' all exactly as they were.
 '
 ' Help, Install Stability Pack turns it off, and is remembered (one setting

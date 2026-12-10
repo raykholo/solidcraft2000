@@ -3,7 +3,7 @@ Attribute VB_Name = "modZip"
 ' decoder. A .solidcraft design is a ZIP, and in 1999 you couldn't assume
 ' the PC could open one, so we bring our own.
 '
-' Inflate follows RFC 1951: stored, fixed-Huffman and dynamic-Huffman blocks,
+' Inflate follows RFC 1951: stored, fixed-Huffman, and dynamic-Huffman blocks,
 ' decoded with canonical code counts, one bit at a time. Not fast, but a
 ' design's document.json is a few kilobytes.
 Option Explicit
