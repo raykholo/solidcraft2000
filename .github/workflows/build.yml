@@ -2,7 +2,7 @@ name: Build
 
 # Builds SolidCraft2000.exe with twinBASIC on Windows, checks that the packed EXE
 # still fits on one 1.44 MB floppy, builds and tests Setup, and makes the release
-# zip, Setup and the floppy image. A tag v* publishes them as a GitHub release.
+# zip, Setup, and the floppy image. A tag v* publishes them as a GitHub release.
 
 on:
   push:
@@ -18,6 +18,15 @@ env:
   INNO_SHA256: 27D49E9BC769E9D1B214C153011978DB90DC01C2ACD1DDCD9ED7B3FE3B96B538
 
 jobs:
+  oxford:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check English serial commas
+        run: |
+          python3 scripts/oxford-test.py
+          python3 scripts/oxford-check.py
+
   build:
     runs-on: windows-latest
     timeout-minutes: 30
@@ -41,6 +50,10 @@ jobs:
       - name: Build
         shell: pwsh
         run: tools\ci\build.ps1 -TwinBasic C:\tB -Upx "C:\upx\upx-$env:UPX_VERSION-win64\upx.exe" -Out out
+
+      - name: Test English list helper
+        shell: pwsh
+        run: python -c "import subprocess; subprocess.run(['out/SolidCraft2000.exe', '/LISTTEST'], check=True, timeout=30)"
 
       - name: Smoke test, through the remote control, with screenshots
         shell: pwsh
@@ -112,7 +125,7 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then VER="${GITHUB_REF_NAME#v}"; else VER="dev-${GITHUB_SHA::7}"; fi
           echo "VER=$VER" >> "$GITHUB_ENV"
           mkdir -p dist-out
-          # the zip: the EXE as built, with the readme, licence and samples
+          # the zip: the EXE as built, with the readme, licence, and samples
           D="SolidCraft2000-$VER"
           mkdir -p "$D/Samples"
           cp out/SolidCraft2000.exe dist/README.TXT LICENSE NOTICE "$D/"

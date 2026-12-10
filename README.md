@@ -129,7 +129,7 @@ bottom). Front and back is 5. In 2000 this was considered user-friendly.
 ### Undo and Redo
 
 **Edit > Undo** (Ctrl+Z) takes back the last change, whatever it was: a new
-feature, an edit, a delete, a fold or an unfold. **Edit > Redo** (Ctrl+Y) does
+feature, an edit, a delete, a fold, or an unfold. **Edit > Redo** (Ctrl+Y) does
 it again. Twenty levels for each part, like Office 2000. The status bar says
 what was undone, and "Can't Undo." when there's nothing left. (1.0's Undo
 only ever took off the last feature.)
@@ -162,7 +162,7 @@ one of its faces works the same way, as far down as you like.
 
 ### Service Pack 1 parts
 
-A part with a chamfer, a hole pattern, a fillet on chosen edges or a sketch on
+A part with a chamfer, a hole pattern, a fillet on chosen edges, or a sketch on
 a side face is saved as version 7. SolidCraft 2000 1.0 won't open it, and asks
 for Service Pack 1, which it was always going to do. Parts without them still
 open in 1.0.
@@ -179,7 +179,7 @@ one. Type the radius. That's it.
 
 - It's parametric, like everything else: double-click the fillet in the
   timeline to change its radius, or the extrude under it to change that.
-- It's in the wireframe, the shaded view and the STL. The rounded edge is
+- It's in the wireframe, the shaded view, and the STL. The rounded edge is
   exact: going up the fillet, the outline shrinks by `r(1 - cos a)`, so a
   rectangle's corners get sharper and a circle gets smaller, as they should.
 - Holes keep clear of it: the Hole dialog won't put one in the rounded edge,
@@ -194,7 +194,7 @@ trying to round an edge!"
 
 ### Sheet metal
 
-The **Sheet Metal** menu: Base Flange, Edge Flange, Flat Pattern and the Bend
+The **Sheet Metal** menu: Base Flange, Edge Flange, Flat Pattern, and the Bend
 Table Wizard. Sketch a rectangle, choose Base Flange, and the Bend Table Wizard
 asks for a material and a thickness (with an Advanced... dialog over the
 wizard, for the bend radius and K-factor, and an "Are you sure?" over that).
@@ -218,7 +218,7 @@ plugs in, how to run it, and what "clunky" means here.
 
 ### Personalized Menus
 
-The File, Features and View menus show only what you've used. The rest wait
+The File, Features, and View menus show only what you've used. The rest wait
 behind **Show all items** at the bottom, which opens the menu again with
 everything in it. Use something and it stays. Keyboard shortcuts of hidden
 items don't work, because Windows takes a hidden item's shortcut with it; that
@@ -240,7 +240,7 @@ a new `.sc2`.
 ### The Stability Pack
 
 Every 12 to 18 minutes, SolidCraft 2000 blue-screens. It's a picture: any key
-closes it, and the part, the timeline and any open dialog are exactly as they
+closes it, and the part, the timeline, and any open dialog are exactly as they
 were. Nothing is ever lost.
 
 ![A fatal exception in FILLET.VXD](docs/screenshots/bluescreen.png)
@@ -268,7 +268,7 @@ a volume that won't wake anyone.
 
 - Parts are `.sc2` files. File > Open still takes `.sc98` parts and SolidCraft
   designs. Two new samples: `Filleted Plate.sc2` and `Sheet Metal Tray.sc2`.
-- The splash, the About box and the wizards are grey-teal, with a Y2K
+- The splash, the About box, and the wizards are grey-teal, with a Y2K
   sticker. The logo's block has filleted edges.
 - The demo-scene credits (type WIN98 in the About box) have new lines.
 
@@ -296,7 +296,7 @@ corner, and a boss with a bore. About five minutes.
 
 ## What it can't do yet
 
-- Sketches are rectangles and circles, on the ground, a top face or the side
+- Sketches are rectangles and circles, on the ground, a top face, or the side
   of a box. Holes go straight in from a body's top (or end) face, one at a
   time, in a row or round a circle. Fillets and
   chamfers go on whole sides of an extrude's top and bottom, not on its
@@ -323,7 +323,7 @@ corner, and a boss with a bore. About five minutes.
 | F5 | Regenerate |
 | F1 | Help (it isn't installed) |
 
-Turbo, Cal's pin, the floppies, Publish to Web, DLL Hell and the Y2K bug are
+Turbo, Cal's pin, the floppies, Publish to Web, DLL Hell, and the Y2K bug are
 all still in there. [SolidCraft 98's README](https://github.com/raykholo/solidcraft98#turbo)
 has the spoilers.
 
@@ -344,7 +344,7 @@ including Show all items. CI drives the program this way on every push
 ## Source
 
 The source is plain VB6 text: `src/SolidCraft2000.vbp` plus `.frm` and `.bas`
-files. There are no `.frx` files: the icons, the logo and the splash are
+files. There are no `.frx` files: the icons, the logo, and the splash are
 drawn at startup. New in 2000:
 
 | File | What it does |
@@ -357,7 +357,7 @@ drawn at startup. New in 2000:
 | `frmUpgrade.frm` | The Upgrade Wizard |
 | `modStability.bas` | The blue screen every 15 minutes or so, and the Stability Pack |
 | `frmModem.frm`, `modModem.bas` | Check Online for Help, and the modem handshake, made in code |
-| `modArt.bas` | The 2000 logo, the starburst and the Y2K sticker, in `Line`, `Circle` and GDI |
+| `modArt.bas` | The 2000 logo, the starburst, and the Y2K sticker, in `Line`, `Circle` and GDI |
 | `setup/SolidCraft2000.iss` | Setup, for Inno Setup 5.6.1; `setup/wizard.bmp` is its side panel |
 
 The rest is SolidCraft 98's, described in
@@ -389,7 +389,7 @@ which runs `tools/ci/build.ps1`), fails if the UPX-packed EXE no longer fits
 on a floppy, and then runs the smoke test, keeping its screenshots. It then
 builds Setup and tests it (`tools/ci/setuptest.py`): the wizard's pages, a
 silent install, a part opened from the command line and with a double-click,
-and the uninstall. A `v*` tag publishes the zip, Setup and the floppy image as
+and the uninstall. A `v*` tag publishes the zip, Setup, and the floppy image as
 a release.
 
 ## Licence

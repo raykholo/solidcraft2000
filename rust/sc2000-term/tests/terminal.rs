@@ -220,7 +220,7 @@ fn scaling_nearest_box_and_letterbox_goldens() {
         "\x1b[0m\x1b[2J\x1b[1;1H\x1b[38;2;127;127;0m\x1b[48;2;127;127;255m▀".as_bytes()
     );
     assert_eq!(render(&[RED, BLUE], 1, 2, Size { cols: 3, rows: 1 }, Config::default()), "\x1b[0m\x1b[2J\x1b[1;1H\x1b[38;2;0;0;0m\x1b[48;2;0;0;0m▀\x1b[38;2;255;0;0m\x1b[48;2;0;0;255m▀\x1b[38;2;0;0;0m\x1b[48;2;0;0;0m▀".as_bytes());
-    // 1x1, odd and very wide inputs must fit without dividing by zero or indexing past an edge.
+    // 1x1, odd, and very wide inputs must fit without dividing by zero or indexing past an edge.
     for (w, h) in [(1, 1), (1, 9), (9, 1), (3, 5), (65535, 1)] {
         let pixels = vec![WHITE; usize::from(w) * usize::from(h)];
         assert!(!render(

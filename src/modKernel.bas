@@ -27,7 +27,7 @@ Public Const COL_AXIS As Long = &H808080
 
 ' ---- Frames (Service Pack 1: sketches on side faces) ----
 '
-' Every sketch has a frame: where its X, Y and Z go in the world. A sketch on
+' Every sketch has a frame: where its X, Y, and Z go in the world. A sketch on
 ' the ground or on a top face has the world's (and its Z, from SketchZ). A
 ' sketch on a side face of an extrude has that face's: X runs along the face
 ' (to the right, looking at it from outside), Y up it from the extrude's
@@ -141,7 +141,7 @@ Public Function FrameOf(d As TDesign, ByVal i As Integer) As TFrame
     FrameOf = q
 End Function
 
-' The frame extrude, revolve or hole i is built in.
+' The frame extrude, revolve, or hole i is built in.
 Public Function BodyFrame(d As TDesign, ByVal i As Integer) As TFrame
     Select Case d.Features(i).Kind
     Case FK_EXTRUDE, FK_REVOLVE
@@ -493,7 +493,7 @@ Public Function FilletFits(d As TDesign, ByVal j As Integer) As Boolean
     FilletFits = True
 End Function
 
-' "", " front and back", " front, right and left": which sides, for Describe.
+' "", " front and back", " front, right, and left": which sides, for Describe.
 Public Function SidesText(ByVal mask As Integer) As String
     Dim w(0 To 3) As String, n As Integer, k As Integer, nm As Variant
     If mask = SIDES_ALL Or mask = 0 Then Exit Function
@@ -501,14 +501,21 @@ Public Function SidesText(ByVal mask As Integer) As String
     For k = 0 To 3
         If mask And (2 ^ k) Then w(n) = nm(k): n = n + 1
     Next k
+    SidesText = " " & EnglishList(w, n, "and")
+End Function
+
+Public Function EnglishList(w() As String, ByVal n As Integer, ByVal conjunction As String) As String
+    Dim k As Integer
     For k = 0 To n - 1
-        If k = 0 Then
-            SidesText = " " & w(k)
-        ElseIf k = n - 1 Then
-            SidesText = SidesText & " and " & w(k)
-        Else
-            SidesText = SidesText & ", " & w(k)
+        If k > 0 Then
+            If k = n - 1 Then
+                If n > 2 Then EnglishList = EnglishList & ","
+                EnglishList = EnglishList & " " & conjunction & " "
+            Else
+                EnglishList = EnglishList & ", "
+            End If
         End If
+        EnglishList = EnglishList & w(k)
     Next k
 End Function
 
@@ -772,3 +779,15 @@ Private Function MaxAbs(v() As Double, ByVal n As Integer) As Double
         If Abs(v(i)) > MaxAbs Then MaxAbs = Abs(v(i))
     Next i
 End Function
+
+' Headless unit checks; /LISTTEST runs these before any UI is loaded.
+Public Sub TestEnglishList()
+    Dim w(0 To 3) As String
+    w(0) = "a": w(1) = "b": w(2) = "c": w(3) = "d"
+    If EnglishList(w, 0, "and") <> "" Then Err.Raise 5
+    If EnglishList(w, 1, "and") <> "a" Then Err.Raise 5
+    If EnglishList(w, 2, "and") <> "a and b" Then Err.Raise 5
+    If EnglishList(w, 3, "and") <> "a, b, and c" Then Err.Raise 5
+    If EnglishList(w, 4, "or") <> "a, b, c, or d" Then Err.Raise 5
+    If SidesText(11) <> " front, right, and left" Then Err.Raise 5
+End Sub

@@ -2,7 +2,7 @@
 
 SolidCraft 2000 1.2, ported to FreeBASIC. It runs on 64-bit PC Linux and on
 an original Raspberry Pi from 2014 (ARMv6, 512 MB). There's no toolkit:
-every window, menu and button is drawn by the program itself in the Windows
+every window, menu, and button is drawn by the program itself in the Windows
 2000 style (grey-teal, with a Y2K sticker), in its own pixel font, so it
 looks the same on every machine. `.sc2` files are byte for byte the Windows
 version's, both ways, and `.sc98` parts from SolidCraft 98 open and are
@@ -24,7 +24,7 @@ Everything the Windows version does, Service Pack 1 included:
 
 - **Fillets** (L) and **chamfers** (M) on the top and bottom edges of an
   extrude, on the sides you add up (1 front, 2 right, 4 back, 8 left). They
-  are exact in the wireframe, the shaded view and the STL: going up a fillet
+  are exact in the wireframe, the shaded view, and the STL: going up a fillet
   the outline shrinks by `r(1 - cos a)`.
 - **Hole patterns**: Count, Bolt circle dia., Row spacing and Angle in the
   Hole dialog. Up to 36 holes in one feature.
@@ -39,10 +39,10 @@ Everything the Windows version does, Service Pack 1 included:
   nothing. Opening an `.sc98` part is what upgrades it.
 - **The blue screen** every 12 to 18 minutes, and **Help, Install Stability
   Pack** to stop it.
-- **Personalized Menus**: File, Features and View show only what you've used,
+- **Personalized Menus**: File, Features, and View show only what you've used,
   and "Show all items" opens them again.
 - Opening SolidCraft designs (fillets and chamfers included), Export for
-  Rapid Prototyping (.stl), part windows, Turbo and every egg, and the remote
+  Rapid Prototyping (.stl), part windows, Turbo, and every egg, and the remote
   control (`--remote`, see the main README).
 
 Switches: `--stable` (no blue screen this run), `--crashtest` (the first one
@@ -71,22 +71,22 @@ real booleans, a real sheet metal engine) it can't do here either: see
   `PART2~1.DXF` anyway, for the nesting software in the shop, which runs on
   DOS. It goes next to the part, or in `~/Documents`.
 - **The Upgrade Wizard's option buttons aren't Tab stops.** They work with
-  the mouse, the arrow keys and Alt+letter. It was 2000: nothing was.
+  the mouse, the arrow keys, and Alt+letter. It was 2000: nothing was.
 
 | File | What it does |
 |---|---|
 | `src/sc2000.bas` | The program: includes the rest, in order |
 | `src/gfx.bas`, `font.bi`, `icons.bi` | Drawing straight into pixel memory; the pixel font and the icons |
-| `src/gui.bas`, `dialogs.bas` | Events, message boxes, the number dialog and the file dialog |
+| `src/gui.bas`, `dialogs.bas` | Events, message boxes, the number dialog, and the file dialog |
 | `src/app.bas`, `part.bas` | The main window, the menus (Personalized Menus too) and every command; part windows |
 | `src/model.bas` | Features and the `.sc2` file (versions 6 and 7, and `.sc98` upgrades) |
 | `src/kernel.bas`, `mesh.bas`, `view.bas`, `shade.bas`, `stl.bas` | Geometry (frames, fillets, patterns), triangles, the view, shading, STL |
 | `src/history.bas` | Undo and Redo |
 | `src/sheetmetal.bas`, `sheetui.bas` | Sheet metal: the reference engine and the Sheet Metal menu |
-| `src/wizards.bas` | The Upgrade Wizard, the Bend Table Wizard and the Stability Pack |
+| `src/wizards.bas` | The Upgrade Wizard, the Bend Table Wizard, and the Stability Pack |
 | `src/expr.bas` | Arithmetic in number boxes |
 | `src/zip.bas`, `json.bas`, `import.bas` | Opening SolidCraft designs |
-| `src/eggs.bas` | The splash, Turbo and the rest |
+| `src/eggs.bas` | The splash, Turbo, and the rest |
 | `src/remote.bas`, `tutor.bas` | Remote control (`--remote`): commands on standard input, and the tutor |
 | `tools/mkfont.py`, `mkicons.py` | Make `font.bi` and `icons.bi` from text pixel art (the icons come from `../src/modIcons.bas`) |
 
@@ -118,7 +118,7 @@ is all it takes.
 
 - `tests/core.sh` builds and runs `tests/core_test.bas`: opens the samples
   and saves them again (the bytes must match), upgrades an `.sc98` part, and
-  checks that fillets, chamfers, hole patterns, side-face bodies and the sheet
+  checks that fillets, chamfers, hole patterns, side-face bodies, and the sheet
   metal tray mesh into closed solids, and that the STL and the flat pattern's
   DXF get written.
 - `./run.sh tests/<script>.txt` runs a UI script headless (x86-64) and turns

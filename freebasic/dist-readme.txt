@@ -2,7 +2,7 @@ SolidCraft 2000 for Linux and the Raspberry Pi  1.2
 ===================================================
 
 Parametric CAD, the way it would have been written in 2000. Now with
-fillets, chamfers, hole patterns, sheet metal and a blue screen every
+fillets, chamfers, hole patterns, sheet metal, and a blue screen every
 15 minutes or so. SolidCraft 2000 is a parody, not affiliated with
 SolidCraft.
 
@@ -28,7 +28,7 @@ Try it:
     Sheet Metal, Base Flange, then Edge Flange; Flat Pattern unfolds it
     and saves a DXF with an 8.3 name (PART2~1.DXF).
     S shades the view. On a Pi it takes a few seconds.
-    The File, Features and View menus hide what you haven't used:
+    The File, Features, and View menus hide what you haven't used:
     "Show all items" opens them again.
 
 It blue-screens every 12 to 18 minutes. Press any key: nothing is lost.

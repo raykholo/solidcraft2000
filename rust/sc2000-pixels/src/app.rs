@@ -1,4 +1,4 @@
-//! Shared layout, hit testing and input state. Core commands are returned as
+//! Shared layout, hit testing, and input state. Core commands are returned as
 //! actions so a board or desktop host can connect its own model adapter.
 use crate::{
     draw::*,

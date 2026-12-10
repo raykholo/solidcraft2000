@@ -185,7 +185,7 @@ begin
   Result.ShortCut := AKey;
   Result.Hint := AHint;
   AParent.Add(Result);
-  // the File, Features and View menus are the personalized ones
+  // the File, Features, and View menus are the personalized ones
   mi := -1;
   if AParent.Caption = '&File' then mi := 0
   else if AParent.Caption = 'Fea&tures' then mi := 1
@@ -247,7 +247,7 @@ begin
   AddItem(m, 'Bend &Table Wizard...', 'BendTable', 0, 'Choose a material and a thickness.');
 
   m := AddItem(FMenu.Items, '&View', '');
-  AddItem(m, '&Isometric', 'ViewIso', ShortCut(VK_I, []), 'Look at the front, right and top.');
+  AddItem(m, '&Isometric', 'ViewIso', ShortCut(VK_I, []), 'Look at the front, right, and top.');
   AddItem(m, 'Zoom to &Fit', 'ZoomFit', ShortCut(VK_F, []), 'Fit the part in the window.');
   AddItem(m, '&Regenerate', 'Regen', ShortCut(VK_F5, []), 'Rebuild the part.');
   FShadedItem := AddItem(m, '&Shaded', 'Shaded', ShortCut(VK_S, []), 'Rendered in software, properly.');
@@ -266,7 +266,7 @@ begin
   AddItem(m, '&Upgrade from SolidCraft 98...', 'Upgrade', 0, 'The Upgrade Wizard.');
   FStabilityItem := AddItem(m, 'Install &Stability Pack...', 'StabilityPack', 0, 'Stop SolidCraft 2000 crashing every 15 minutes or so.');
   AddItem(m, '-', '');
-  AddItem(m, '&About SolidCraft 2000...', 'About', 0, 'Version, licence and memory.');
+  AddItem(m, '&About SolidCraft 2000...', 'About', 0, 'Version, licence, and memory.');
 end;
 
 { ---- Personalized Menus (uAdaptive) ---- }
