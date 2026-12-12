@@ -152,3 +152,6 @@ tools/impexp.py	does, so a tree that Git or an	Not a three-item list: clause, tw
 tools/impexp.py	expects, to the project and '	Not a three-item list: clause, two-item phrase, or source syntax
 tools/impexp.py	lacks, if it is the project or a	Not a three-item list: clause, two-item phrase, or source syntax
 tools/impexp.py	refused, because a file exists and --overwrite	Not a three-item list: clause, two-item phrase, or source syntax
+freebasic/README.md	windows, Turbo and every	Nested list: "Turbo and every egg" closes an inner list before ", and the remote control"
+rust/sc2000-core/src/lib.rs	history, fillets and chamfers	Two-item phrase: "fillets and chamfers" is one item of the outer list
+src/modRemote.bas	keyboard, Alt and the	Apposition: "Alt and the underlined letter" names the keyboard way, a pair
