@@ -42,7 +42,7 @@ Everything the Windows version does, Service Pack 1 included:
 - **Personalized Menus**: File, Features, and View show only what you've used,
   and "Show all items" opens them again.
 - Opening SolidCraft designs (fillets and chamfers included), Export for
-  Rapid Prototyping (.stl), part windows, Turbo, and every egg, and the remote
+  Rapid Prototyping (.stl), part windows, Turbo and every egg, and the remote
   control (`--remote`, see the main README).
 
 Switches: `--stable` (no blue screen this run), `--crashtest` (the first one
