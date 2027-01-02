@@ -40,4 +40,3 @@ Function TagIn(ByRef t As String) As String
     If q = 0 Or q - p > 40 Then Return ""
     Return VersionNumber(Mid(t, p + 1, q - p - 1))
 End Function
-
