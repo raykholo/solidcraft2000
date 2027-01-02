@@ -12,9 +12,9 @@
 4. The uninstaller takes its own things away, and leaves the person's parts.
 5. Upgrades over the released 1.2.0, which was installed for everybody: a
    silent one, and one through the wizard. One entry is left in Installed apps,
-   the settings are kept, and the program starts. While 1.2.0 is running (it
-   doesn't close when Windows asks it to, and there may be a part in it that
-   isn't saved), a silent Setup stops, and changes nothing.
+   the settings are kept, and the program starts. While 1.2.0 is running (there
+   may be a part in it that isn't saved), Setup asks to close it, and a silent
+   Setup stops and changes nothing.
 6. When the old version can't be removed, the new one is installed anyway.
 
 Everything runs, also after something fails, and then it fails with a list.
@@ -193,15 +193,19 @@ def no_administrator():
         stop_programs()
 
 
+def question(words):
+    """Setup's message box with these words in it, once it's there."""
+    def asked():
+        return next((w for w in desk.windows() if desk.user32.IsWindowVisible(w) and desk.caption(w, True) == "#32770"
+                     and any(words in desk.content(c) for c in desk.windows(w))), None)
+    return desk.wait_for(asked, f"Setup's question: {words}", 30)
+
+
 def asks_to_close():
     app = desk.Remote(EXE)
     try:
         setup = subprocess.Popen([str(SETUP)])
-
-        def asked():
-            return next((w for w in desk.windows() if desk.user32.IsWindowVisible(w) and desk.caption(w, True) == "#32770"
-                         and any("SolidCraft 2000 is currently running" in desk.content(c) for c in desk.windows(w))), None)
-        box = desk.wait_for(asked, "Setup's question to close SolidCraft 2000", 30)
+        box = question("SolidCraft 2000 is currently running")
         check(True, "Setup asks to close a running SolidCraft 2000")
         desk.press(desk.child(box, "Cancel"))
         setup.wait(timeout=30)
@@ -273,8 +277,20 @@ def upgrade_silent():
     check(r.returncode != 0 and old.poll() is None, f"a silent upgrade stops while 1.2.0 is running, and leaves it running (exit code {r.returncode})")
     check((folder / "SolidCraft2000.exe").exists() and not EXE.exists() and entries() == [("everybody, 32-bit", "1.2.0")],
           f"...and changes nothing ({entries()})")
+    setup = subprocess.Popen([str(SETUP)])
+    box = question("SolidCraft 2000 1.2.0 is running")
+    save(desk.picture(box), "setup-close-first")
+    desk.press(desk.child(box, "Cancel"))
+    setup.wait(timeout=30)
+    check(old.poll() is None and not EXE.exists(), "the wizard asks to close 1.2.0, and Cancel leaves it running")
+    setup = subprocess.Popen([str(SETUP)])
+    box = question("SolidCraft 2000 1.2.0 is running")
     old.kill()
     old.wait()
+    desk.press(desk.child(box, "Retry"))
+    check(bool(page("Next >")), "once 1.2.0 is closed, Retry goes on to the wizard")
+    subprocess.run(["taskkill", "/F", "/T", "/PID", str(setup.pid)], capture_output=True)
+    setup.wait(timeout=30)
     r = subprocess.run([*command, f"/LOG={OUT / 'upgrade-silent.log'}"], timeout=240)
     check(r.returncode == 0, f"a silent upgrade works (exit code {r.returncode})")
     upgraded(folder)

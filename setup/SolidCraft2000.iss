@@ -60,7 +60,7 @@ ChangesAssociations=yes
 PrivilegesRequired=lowest
 AlwaysUsePersonalGroup=yes
 ; The program makes this mutex (modWindow.bas): Setup and the uninstaller ask
-; to close it. 1.2.0 didn't, so Setup looks for that one in use (see [Code])
+; to close it. 1.2.0 didn't, so Setup looks for that one itself (see [Code])
 AppMutex=SolidCraft2000Running
 CloseApplications=yes
 RestartApplications=no
@@ -166,23 +166,58 @@ begin
   Result := OldName + ', which is installed for everybody on this computer, will be removed first; your parts and your settings stay.';
 end;
 
-// Without the Restart Manager (before Windows Vista) nothing else notices a
-// running 1.2.0, so look for its window.
+// Is the old version running? Windows is not left to close it: 1.2.0 only
+// sometimes does when it's asked, and the part in it may not be saved.
 function OldIsRunning: Boolean;
+var
+  Locator, Service, Programs, Path: Variant;
+  I: Integer;
 begin
-  Result := (GetWindowsVersion < $06000000) and (FindWindowByWindowName('SolidCraft 2000') <> 0);
+  Result := False;
+  try
+    Locator := CreateOleObject('WbemScripting.SWbemLocator');
+    Service := Locator.ConnectServer('.', 'root\CIMV2');
+    Programs := Service.ExecQuery('SELECT ExecutablePath FROM Win32_Process WHERE Name = ''SolidCraft2000.exe''');
+    for I := 0 to Programs.Count - 1 do
+    begin
+      Path := Programs.ItemIndex(I).ExecutablePath;
+      if VarIsNull(Path) then
+        Result := True    // started by an administrator, or by somebody else
+      else if CompareText(Path, AddBackslash(OldFolder) + 'SolidCraft2000.exe') = 0 then
+        Result := True;
+    end;
+  except
+    // before Windows Vista, or where this service is turned off
+    Log('Could not list the running programs: ' + GetExceptionMessage);
+    Result := FindWindowByWindowName('SolidCraft 2000') <> 0;
+  end;
+end;
+
+// Asks to close it until it's closed. False: the person chose Cancel, or
+// nobody is there to ask, in a silent install.
+function OldIsClosed: Boolean;
+begin
+  Result := True;
+  while Result and (OldRoot <> 0) and OldIsRunning do
+    Result := SuppressibleMsgBox(OldName + ' is running. Please save your part and close SolidCraft 2000, then choose Retry.',
+      mbError, MB_RETRYCANCEL, IDCANCEL) = IDRETRY;
 end;
 
 function InitializeSetup: Boolean;
 begin
-  Result := True;
   OldRoot := 0;
   if not LookForOld(HKLM32) then
     if IsWin64 then
       LookForOld(HKLM64);
-  while Result and (OldRoot <> 0) and OldIsRunning do
-    Result := SuppressibleMsgBox('SolidCraft 2000 is running. Please close it, then choose Retry.',
-      mbError, MB_RETRYCANCEL, IDCANCEL) = IDRETRY;
+  Result := OldIsClosed;
+end;
+
+// Once more after the wizard's pages: it may have been started meanwhile.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  if not OldIsClosed then
+    Result := OldName + ' is still running, so nothing was changed.';
 end;
 
 procedure InitializeWizard;
@@ -212,13 +247,6 @@ begin
     Result := Result + NewLine + NewLine + MemoGroupInfo;
   if MemoTasksInfo <> '' then
     Result := Result + NewLine + NewLine + MemoTasksInfo;
-end;
-
-// "Preparing to install" asks to close whatever is using this file.
-procedure RegisterExtraCloseApplicationsResources;
-begin
-  if OldRoot <> 0 then
-    RegisterExtraCloseApplicationsResource(False, AddBackslash(OldFolder) + 'SolidCraft2000.exe');
 end;
 
 // Runs the old version's uninstaller, and waits until it's really over: it
@@ -260,8 +288,8 @@ begin
   Log('The old uninstaller did not finish');
 end;
 
-// Called before the first file is copied: by then Setup has closed a running
-// 1.2.0 (at ssInstall it hasn't), and nothing of the new version is there yet.
+// Called before the first file is copied: 1.2.0 is closed by then, and nothing
+// of the new version is there yet.
 procedure ReplaceOld;
 var
   Stability, Status: String;
