@@ -216,8 +216,10 @@ def both_themes():
         desk.set_theme(dark)
         try:
             pages = through_wizard()
+            pages["The taskbar at the time"], light = desk.taskbar()
         finally:
             desk.set_theme(False)
+        check((light < 100) == dark, f"Windows itself is {'dark' if dark else 'light'} (taskbar brightness {light})")
         desk.wait_for(lambda: desk.find("SolidCraft 2000"), "the program, started from the last page", 30)
         check(True, "the last page starts the program")
         stop_programs()

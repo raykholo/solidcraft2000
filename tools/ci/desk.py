@@ -17,7 +17,7 @@ import subprocess
 import time
 import winreg
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageGrab, ImageStat
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
@@ -236,6 +236,14 @@ def set_theme(dark):
     text = ctypes.create_unicode_buffer("ImmersiveColorSet")
     user32.SendMessageTimeoutW(wintypes.HWND(0xFFFF), 0x001A, 0, text, 2, 2000, None)  # WM_SETTINGCHANGE
     time.sleep(1)
+
+
+def taskbar(width=480):
+    """The right end of the taskbar, and how bright it is (0 to 255). It follows
+    the theme, so it shows which one a picture was taken in."""
+    left, top, right, bottom = rect_of(find(class_name="Shell_TrayWnd"))
+    image = ImageGrab.grab((max(left, right - width), top, right, bottom)).convert("RGB")
+    return image, ImageStat.Stat(image.convert("L")).median[0]
 
 
 # ---- SolidCraft 2000 under the remote control ----

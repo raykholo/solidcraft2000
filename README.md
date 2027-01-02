@@ -408,8 +408,9 @@ on a floppy. The smoke test comes next, then a first start with every default
 (`tools/ci/firstrun.py`); both keep their screenshots. It then builds Setup and
 tests it (`tools/ci/setuptest.py`): the wizard's pages in light and dark mode, a
 silent install without an administrator, a part opened from the command line and
-with a double-click, the upgrade from 1.2.0, and the uninstall. A `v*` tag publishes the zip, Setup, and the floppy image as
-a release.
+with a double-click, the upgrade from 1.2.0, and the uninstall. A
+`v*` tag puts the zip, Setup, and the floppy image in a draft release, which goes
+public once somebody has looked at them.
 
 ## License
 

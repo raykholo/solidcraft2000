@@ -308,6 +308,8 @@ def dark():
             app.do("key enter", "wait 500")
             pictures["part"] = desk.picture(app.main())
             check(brightness(pictures["part"]) > 150, "the main window keeps its light face in dark mode")
+            pictures["the taskbar at the time"], light = desk.taskbar()
+            check(light < 100, f"Windows itself is dark (taskbar brightness {light})")
             save(desk.sheet(pictures, 1), "windows-dark")
         finally:
             app.quit()

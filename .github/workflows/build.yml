@@ -204,11 +204,12 @@ jobs:
           path: dist-out
           merge-multiple: true
 
-      - name: Publish
+      # A draft: it goes public once the packages have been looked at.
+      - name: Draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd dist-out
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "SolidCraft 2000 ${GITHUB_REF_NAME#v}" \
+          gh release create "$GITHUB_REF_NAME" --draft --repo "$GITHUB_REPOSITORY" --title "SolidCraft 2000 ${GITHUB_REF_NAME#v}" \
             --notes "Built by CI. SolidCraft 2000 is a parody, not affiliated with or a replacement for SolidCraft. SHA-256 sums are in SHA256SUMS.txt." \
             *.zip *.img *-setup.exe SHA256SUMS.txt
