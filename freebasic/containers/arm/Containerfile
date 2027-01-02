@@ -8,5 +8,5 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update -qq && apt-get install -y -qq build-essential curl ca-certificates \
       libncurses-dev libx11-dev libxext-dev libxrender-dev libxrandr-dev libxpm-dev libffi-dev \
       libgpm-dev xz-utils imagemagick >/dev/null && rm -rf /var/lib/apt/lists/*
-COPY tools/arm-rtlib.sh /tmp/
-RUN bash /tmp/arm-rtlib.sh /usr/local/lib/freebasic/linux-arm && rm /tmp/arm-rtlib.sh
+COPY tools/rtlib.sh /tmp/
+RUN bash /tmp/rtlib.sh /usr/local/lib/freebasic/linux-arm && rm /tmp/rtlib.sh

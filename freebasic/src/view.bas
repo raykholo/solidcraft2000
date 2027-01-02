@@ -87,7 +87,7 @@ Sub DrawEdge(ByRef v As TView, ByVal vw As Long, ByVal vh As Long, ByRef e As TE
     DrawLine ax, ay, bx, by, e.Col
 End Sub
 
-' A faint floor grid, 10 mm squares, so an empty part isn't just grey.
+' A faint floor grid, 10 mm squares, so an empty part isn't just gray.
 Sub DrawGrid(ByRef v As TView, ByVal vw As Long, ByVal vh As Long)
     Dim As Long i, ax, ay, bx, by
     Const G = 50

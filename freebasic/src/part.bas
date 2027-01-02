@@ -527,7 +527,7 @@ End Sub
 ' ---- the window ----
 
 Sub DrawCaptionButton(ByVal x As Long, ByVal y As Long, ByVal kind As Long, ByVal disabled As Boolean)
-    ' kind 0 minimise, 1 maximise, 2 close, 3 restore
+    ' kind 0 minimize, 1 maximize, 2 close, 3 restore
     Dim As Long i
     Fill x, y, 16, 14, C_FACE: Bevel x, y, 16, 14, BEV_BUTTON
     Dim As ULong c = IIf(disabled, C_SHADOW, C_DARK)
@@ -759,7 +759,7 @@ Sub PartWheel(ByVal p As Long, ByRef ev As UIEvent)
     PartZoomBy p, IIf(ev.wheel > 0, 1.25, 0.8)
 End Sub
 
-' Minimise to a title bar along the bottom, or back.
+' Minimize to a title bar along the bottom, or back.
 Dim Shared SavedRect(1 To MAX_DOCS, 0 To 3) As Long
 Sub PartMinimize(ByVal p As Long)
     With Parts(p)

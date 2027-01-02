@@ -2,7 +2,7 @@
 '
 ' Everything on screen is drawn here, by hand, the way a 1998 control
 ' library would: rectangles, 3D bevels, gradient title bars, text in our
-' own pixel font, and the 16-colour icons. Drawing goes to a "surface":
+' own pixel font, and the 16-color icons. Drawing goes to a "surface":
 ' the screen's back page or an off-screen image, with a clip rectangle.
 
 Type Surf
@@ -18,7 +18,7 @@ End Type
 
 Dim Shared S As Surf       ' where drawing goes now
 
-' The Windows 2000 scheme, in grey-teal
+' The Windows 2000 scheme, in gray-teal
 Const TEAL_DARK = &hFF005058            ' RGB(0, 80, 88)
 Const TEAL_LIGHT = &hFF78AAB4           ' RGB(120, 170, 180)
 Const C_FACE = &hFFD4D0C8
@@ -139,7 +139,7 @@ End Sub
 ' ---- 3D edges, the Windows 98 way ----
 
 Enum Bev
-    BEV_RAISED         ' windows, dialogs: light/white outside-in, black/grey bottom right
+    BEV_RAISED         ' windows, dialogs: light/white outside-in, black/gray bottom right
     BEV_BUTTON         ' a push button
     BEV_PRESSED        ' a pushed button
     BEV_SUNKEN         ' text boxes, lists, the view
@@ -176,7 +176,7 @@ Sub Bevel(ByVal x As Long, ByVal y As Long, ByVal w As Long, ByVal h As Long, By
     End Select
 End Sub
 
-' Left to right, from one colour to another (title bars).
+' Left to right, from one color to another (title bars).
 Sub GradientH(ByVal x As Long, ByVal y As Long, ByVal w As Long, ByVal h As Long, ByVal c1 As ULong, ByVal c2 As ULong)
     Dim i As Long, t As Double
     If w <= 1 Then Fill x, y, w, h, c1: Exit Sub
@@ -211,27 +211,89 @@ Function CharW(ByVal ch As Long, ByVal bold As Boolean = False) As Long
     Return w + 1 + IIf(bold, 1, 0)
 End Function
 
+' File names arrive as UTF-8. The letters with accents (two bytes, the first
+' &hC2 or &hC3) are drawn as the plain letter with the accent over it; all
+' other text here is one byte to a character. Bytes at i: 1, 2, or more.
+Function CharBytes(ByRef t As String, ByVal i As Long) As Long
+    Dim As Long c = t[i], n = 1
+    If c >= &hC2 And c < &hE0 Then n = 2
+    If c >= &hE0 And c < &hF0 Then n = 3
+    If c >= &hF0 And c < &hF5 Then n = 4
+    If n = 1 Or i + n > Len(t) Then Return 1
+    Dim As Long k
+    For k = 1 To n - 1
+        If (t[i + k] And &hC0) <> &h80 Then Return 1
+    Next k
+    Return n
+End Function
+
+' U+00C0 to U+00FF: the plain letter, and the accent (g \  a /  c ^  t ~  d ..  r o  e ,)
+Dim Shared AccentBase As String * 64 = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty"
+Dim Shared AccentMark As String * 64 = "gactdr.egacdgacd.tgactd..gacda.sgactdr.egacdgacd.tgactd..gacda.d"
+
+' The character at i as one code: 0 to 255 as in the font, or -1 if there's none.
+Function CharCode(ByRef t As String, ByVal i As Long, ByVal n As Long) As Long
+    If n = 1 Then Return t[i]
+    If n = 2 And t[i] <= &hC3 Then Return ((t[i] And 3) Shl 6) Or (t[i + 1] And 63)
+    Return -1
+End Function
+
+Function CodeWidth(ByVal code As Long, ByVal n As Long, ByVal bold As Boolean) As Long
+    If code < 0 Then Return 5 + IIf(bold, 1, 0)
+    If n = 2 And code >= 192 Then code = AccentBase[code - 192]
+    Return CharW(code, bold)
+End Function
+
 Function TextW(ByRef t As String, ByVal bold As Boolean = False, ByVal scale As Long = 1) As Long
-    Dim As Long i, w
-    For i = 0 To Len(t) - 1
-        w += CharW(t[i], bold)
-    Next i
+    Dim As Long i, w, n
+    Do While i < Len(t)
+        n = CharBytes(t, i)
+        w += CodeWidth(CharCode(t, i, n), n, bold)
+        i += n
+    Loop
     If w > 0 Then w -= 1
     Return w * scale
 End Function
 
+Sub DrawAccent(ByVal x As Long, ByVal y As Long, ByVal ch As Long, ByVal w As Long, ByVal mark As Long, ByVal c As ULong, ByVal scale As Long)
+    ' over a small letter there's room; a capital's accent goes in the gap above the line
+    Dim As Long m = w \ 2, top = IIf(ch < Asc("a"), -2, 0), k
+    Dim As String dots
+    Select Case mark                       ' column,row pairs from the middle; row 0 is the accent's top
+    Case Asc("g"): dots = "AaBb"
+    Case Asc("a"): dots = "BaAb"
+    Case Asc("c"): dots = "BaAbCb"
+    Case Asc("t"): dots = "AbBaCb"
+    Case Asc("d"): dots = "AbCb"
+    Case Asc("r"): dots = "BaAbCb"
+    Case Asc("e"): dots = "Bk"
+    Case Asc("s"): dots = "Ba"
+    Case Else: Exit Sub
+    End Select
+    If mark = Asc("e") Then top = -1
+    For k = 1 To Len(dots) - 1 Step 2
+        Dim As Long col = Asc(Mid(dots, k, 1)) - Asc("B"), r = Asc(Mid(dots, k + 1, 1)) - Asc("a")
+        If w < 3 And mark = Asc("g") Then col += 1
+        Fill x + (m + col) * scale, y + (top + r) * scale, scale, scale, c
+    Next k
+End Sub
+
 ' Draws one line of text with its top at y. Returns the x after it.
 Function TextAt(ByVal x As Long, ByVal y As Long, ByRef t As String, ByVal c As ULong, ByVal bold As Boolean = False, ByVal scale As Long = 1) As Long
-    Dim As Long i, ch, r, col, w
-    For i = 0 To Len(t) - 1
-        ch = t[i]
-        w = FontW(ch)
+    Dim As Long i, ch, r, col, w, n, mark
+    Do While i < Len(t)
+        n = CharBytes(t, i)
+        ch = CharCode(t, i, n)
+        mark = 0
+        If n = 2 And ch >= 192 Then mark = AccentMark[ch - 192]: ch = AccentBase[ch - 192]
+        If ch < 0 Then w = 0: ch = 0 Else w = FontW(ch)
         If w = 0 And ch <> 32 Then
             Frame x, y + 2 * scale, 3 * scale, 7 * scale, c      ' unknown: an empty box
             w = 4
         Else
             For r = 0 To FONT_H - 1
                 Dim As Long bits = FontBits(ch, r)
+                If mark <> 0 And mark <> Asc(".") And mark <> Asc("e") And (ch = Asc("i") Or ch = Asc("j")) And r < 3 Then bits = 0
                 If bits Then
                     For col = 0 To w - 1
                         If bits And (1 Shl col) Then
@@ -245,9 +307,11 @@ Function TextAt(ByVal x As Long, ByVal y As Long, ByRef t As String, ByVal c As 
                     Next col
                 End If
             Next r
+            If mark Then DrawAccent x, y, ch, w, mark, c, scale
         End If
         x += (w + 1 + IIf(bold, 1, 0)) * scale
-    Next i
+        i += n
+    Loop
     Return x
 End Function
 
@@ -255,7 +319,7 @@ Sub Text(ByVal x As Long, ByVal y As Long, ByRef t As String, ByVal c As ULong, 
     TextAt x, y, t, c, bold
 End Sub
 
-' Greyed-out text, with the white "etched" shadow Windows used.
+' Grayed-out text, with the white "etched" shadow Windows used.
 Sub TextDisabled(ByVal x As Long, ByVal y As Long, ByRef t As String)
     TextAt x + 1, y + 1, t, C_HILITE
     TextAt x, y, t, C_SHADOW
@@ -267,7 +331,8 @@ Function TextAmp(ByVal x As Long, ByVal y As Long, ByRef t As String, ByVal c As
     Dim hot As String
     i = 0
     Do While i < Len(t)
-        Dim ch As String = Chr(t[i])
+        Dim As Long nb = CharBytes(t, i)
+        Dim ch As String = Mid(t, i + 1, nb)
         If ch = "&" And i + 1 < Len(t) Then
             i += 1
             ch = Chr(t[i])
@@ -287,7 +352,7 @@ Function TextAmp(ByVal x As Long, ByVal y As Long, ByRef t As String, ByVal c As
         Else
             cx = TextAt(cx, y, ch, c)
         End If
-        i += 1
+        i += nb
     Loop
     Return hot
 End Function
@@ -309,6 +374,9 @@ Function Ellipsize(ByRef t As String, ByVal maxw As Long, ByVal bold As Boolean 
     Dim As Long n = Len(t)
     Do While n > 0 And TextW(Left(t, n) & "...", bold) > maxw
         n -= 1
+        Do While n > 0 AndAlso (t[n] And &hC0) = &h80      ' never half a letter
+            n -= 1
+        Loop
     Loop
     Return Left(t, n) & "..."
 End Function
@@ -324,7 +392,7 @@ Function IconIndex(ByRef key As String) As Long
 End Function
 
 ' Draws an icon at x, y, s times the size. Disabled icons are drawn the
-' Windows way: white embossed shadow, then grey.
+' Windows way: white embossed shadow, then gray.
 Sub DrawIcon(ByVal x As Long, ByVal y As Long, ByRef key As String, ByVal sc As Long = 1, ByVal disabled As Boolean = False)
     Dim As Long k = IconIndex(key), r, c
     If k < 0 Then Exit Sub

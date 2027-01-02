@@ -73,13 +73,13 @@ End Sub
 ' MOUNTI~1.DXF, next to the part (or in Documents if it's never been
 ' saved), with ~2, ~3... if that's taken.
 Function FlatPatternPath(ByVal slot As Long) As String
-    Dim As String sDir, sBase, c, sPath
+    Dim As String sDir, sBase, c, sPath, sDocs = DocsDir()
     Dim As Long k, n
     If Len(DocPath(slot)) Then
         sDir = Left(DocPath(slot), InStrRev(DocPath(slot), "/"))
     Else
-        sDir = JoinPath(HomeDir(), "Documents") & "/"
-        If Not IsDir(sDir) Then sDir = HomeDir() & "/"
+        EnsureDir sDocs
+        sDir = JoinPath(sDocs, "")
     End If
     For k = 1 To Len(RTrim(Docs(slot).Title))
         c = UCase(Mid(Docs(slot).Title, k, 1))
@@ -131,7 +131,13 @@ Sub FoldUnfold(ByVal p As Long)
     Docs(slot).F(j).Info = Mid(sPath, InStrRev(sPath, "/") + 1)
     DocDirty(slot) = True
     PartRefreshAll p, False
-    If WriteFlatDxf(Docs(slot), b, sPath) Then
+    Do Until WriteFlatDxf(Docs(slot), b, sPath)
+        If Not AskOtherFolder("The part is unfolded, but its flat pattern was not saved.") Then Exit Sub
+        sPath = FileDialog(True, FileNameOf(sPath), "Flat Patterns (*.dxf)|*.dxf", "DXF")
+        If Len(sPath) = 0 Then Exit Sub
+        Docs(slot).F(j).Info = Left(FileNameOf(sPath), 32)
+    Loop
+    If Len(sPath) Then
         MsgBox "Flat pattern saved as" & Chr(10) & sPath & Chr(10) & Chr(10) & _
             "The file name is 8.3, for the nesting software in the shop, which runs on DOS.", MB_INFO
         SetStatus "Unfolded. Flat pattern saved as " & sPath

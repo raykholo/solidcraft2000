@@ -1,21 +1,15 @@
 ' stl.bas - Export for Rapid Prototyping: the part as a binary STL file.
 '
 ' The 1989 rules are kept: every triangle faces out, neighbours share whole
-' edges, everything sits in the all-positive corner of space, millimetres.
+' edges, everything sits in the all-positive corner of space, millimeters.
 ' The header must not begin with "solid", or some programs read it as text.
 
-Sub PutSingle(ByVal fh As Long, ByVal v As Double)
-    Dim s As Single = v
-    Put #fh, , s
-End Sub
-
-' Writes n triangles to sPath. Returns True if it worked.
+' Writes n triangles to sPath. Returns True if it worked; LastFileError says
+' what went wrong otherwise.
 Function WriteStl(t() As TTri, ByVal n As Long, ByRef sPath As String, ByRef sTitle As String) As Boolean
-    Dim As Long fh, i
+    Dim As Long i, at = 84, k
     Dim As Double mx, my, mz, nx, ny, nz
-    Dim As ULong cnt = n
-    Dim As UShort attr = 0
-    If n = 0 Then Return False
+    If n = 0 Then LastFileError = "There is nothing solid to write.": Return False
     ' the lowest corner, so everything can be moved to x, y, z >= 0
     mx = t(0).X1: my = t(0).Y1: mz = t(0).Z1
     For i = 0 To n - 1
@@ -26,21 +20,15 @@ Function WriteStl(t() As TTri, ByVal n As Long, ByRef sPath As String, ByRef sTi
         End With
     Next i
     Dim As String hdr = Left("Binary STL from SolidCraft 2000: " & sTitle & ", mm" & Space(80), 80)
-    If Len(Dir(sPath)) Then Kill sPath
-    fh = FreeFile
-    If Open(sPath For Binary Access Write As #fh) <> 0 Then Return False
-    Put #fh, , hdr
-    Put #fh, , cnt
+    Dim As String b = hdr & MkL(n) & String(n * 50, 0)
     For i = 0 To n - 1
+        TriNormal t(i), nx, ny, nz
         With t(i)
-            TriNormal t(i), nx, ny, nz
-            PutSingle fh, nx: PutSingle fh, ny: PutSingle fh, nz
-            PutSingle fh, .X1 - mx: PutSingle fh, .Y1 - my: PutSingle fh, .Z1 - mz
-            PutSingle fh, .X2 - mx: PutSingle fh, .Y2 - my: PutSingle fh, .Z2 - mz
-            PutSingle fh, .X3 - mx: PutSingle fh, .Y3 - my: PutSingle fh, .Z3 - mz
-            Put #fh, , attr
+            Dim v(0 To 11) As Single = {nx, ny, nz, .X1 - mx, .Y1 - my, .Z1 - mz, .X2 - mx, .Y2 - my, .Z2 - mz, .X3 - mx, .Y3 - my, .Z3 - mz}
+            Dim As UByte Ptr p = CPtr(UByte Ptr, @v(0))
+            For k = 0 To 47: b[at + k] = p[k]: Next k
         End With
+        at += 50                          ' and two bytes of nothing
     Next i
-    Close #fh
-    Return True
+    Return WriteWhole(sPath, b)
 End Function

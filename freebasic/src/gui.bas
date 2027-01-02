@@ -60,11 +60,18 @@ Dim Shared Busy As Boolean                  ' draw the hourglass
 Dim Shared HeadlessMode As Boolean          ' null driver: scripted test run
 Dim Shared QuitRequested As Boolean
 Dim Shared RemoteMode As Boolean            ' --remote: driven over a pipe (remote.bas)
+Dim Shared FullScreenMode As Boolean
+Dim Shared XwActive As Boolean              ' we have a window of our own on a desktop (x11win.bas)
+Dim Shared XwInside As Boolean              ' and the mouse is in it
+Dim Shared XwKeepPlace As Boolean = True    ' remember where it is (not with --size)
 
 Declare Sub AppRender()
 Declare Sub AppEvent(ByRef ev As UIEvent)
 Declare Sub AppTick()
 Declare Sub RemoteStep()
+Declare Function XwPoll(ByRef ev As UIEvent) As Boolean
+Declare Sub XwPresent()
+Declare Sub XwTick()
 
 ' ---- the script: clicks, keys, and screenshots from a file ----
 
@@ -78,7 +85,7 @@ Dim Shared ShotRequested As String
 Dim Shared LogFile As Long
 
 Sub LogLine(ByRef t As String)
-    If LogFile Then Print #LogFile, t
+    If LogFile Then Print #LogFile, t: FileFlush LogFile
 End Sub
 
 Sub QueueEvent(ByRef ev As UIEvent)
@@ -223,6 +230,9 @@ Sub ScriptStep()
 End Sub
 
 ' ---- real input ----
+'
+' With a desktop it comes from our own window (x11win.bas). On the Linux
+' console, a Pi without a desktop: FreeBASIC's own screen and keyboard.
 
 Dim Shared LastDownTime As Double, LastDownX As Long, LastDownY As Long
 
@@ -256,6 +266,8 @@ Function PollEvent(ByRef ev As UIEvent) As Boolean
     If EvHead <> EvTail Then
         ev = EvQueue(EvHead)
         EvHead = (EvHead + 1) And 255
+    ElseIf XwActive Then
+        If Not XwPoll(ev) Then Return False
     ElseIf Not HeadlessMode Then
         Dim e As FB.EVENT
         Static lastZ As Long
@@ -332,6 +344,7 @@ Enum
     CT_COMBO
     CT_RADIO
     CT_CUSTOM
+    CT_CHECK
 End Enum
 
 Const MB_OK = 0, MB_OKCANCEL = 1, MB_YESNOCANCEL = 3, MB_YESNO = 4
@@ -359,7 +372,7 @@ Type TCtl
     top As Long             ' list: first row shown
     tag As Long
     plain As Boolean        ' list: no icons (a wizard's choices)
-    checked As Boolean      ' radio: the one chosen
+    checked As Boolean      ' radio: the one chosen; check box: ticked
     bold As Boolean         ' label: bold
 End Type
 
@@ -565,6 +578,19 @@ Sub DrawRadioCtl(ByRef c As TCtl, ByVal ox As Long, ByVal oy As Long)
     TextAmp x + 20, y + 1, c.text, C_TEXT, c.disabled
 End Sub
 
+' A check box: a square hole, a tick if it's on.
+Sub DrawCheckCtl(ByRef c As TCtl, ByVal ox As Long, ByVal oy As Long, ByVal focused As Boolean)
+    Dim As Long x = ox + c.x, y = oy + c.y + 1, k
+    Bevel x, y, 13, 13, BEV_SUNKEN
+    Fill x + 2, y + 2, 9, 9, IIf(c.disabled, C_FACE, C_WINDOW)
+    If c.checked Then
+        For k = 0 To 2: Fill x + 3 + k, y + 5 + k, 1, 3, C_DARK: Next
+        For k = 0 To 3: Fill x + 6 + k, y + 6 - k, 1, 3, C_DARK: Next
+    End If
+    TextAmp x + 20, y + 1, c.text, C_TEXT, c.disabled
+    If focused Then FocusRect x + 17, y - 1, TextW(AmpStrip(c.text)) + 6, 15
+End Sub
+
 Sub DrawComboCtl(ByRef c As TCtl, ByVal ox As Long, ByVal oy As Long, ByVal focused As Boolean)
     Dim As Long x = ox + c.x, y = oy + c.y, i
     Bevel x, y, c.w, c.h, BEV_SUNKEN
@@ -641,6 +667,8 @@ Sub DrawDialog(ByVal level As Long)
                 DrawComboCtl .c(i), ox, oy, foc
             Case CT_RADIO
                 DrawRadioCtl .c(i), ox, oy
+            Case CT_CHECK
+                DrawCheckCtl .c(i), ox, oy, foc
             End Select
         Next
         If .drawFn <> 0 Then .drawFn(d)
@@ -693,6 +721,7 @@ Sub RestorePointerArea()
 End Sub
 
 Function ShowPointer() As Boolean
+    If XwActive And Not XwInside Then Return Len(ShotRequested) > 0
     Return Not HeadlessMode Or Len(ShotRequested) > 0
 End Function
 
@@ -704,8 +733,9 @@ Sub RenderFrame()
     For i = 0 To DlgTop
         DrawDialog i
     Next
-    If ShowPointer() Then SavePointerArea: DrawPointer
+    If ShowPointer() Then SavePointerArea: DrawPointer Else PtrX = -1000: PtrY = -1000
     ScreenUnlock
+    If XwActive Then XwPresent
     PointerMoved = False
 End Sub
 
@@ -713,7 +743,10 @@ End Sub
 ' place, and send just those rows to the screen.
 Sub MovePointer()
     PointerMoved = False
-    If Not ShowPointer() Then Exit Sub
+    If Not ShowPointer() Then
+        If XwActive And PtrX > -1000 Then RenderFrame      ' it left the window: take it away
+        Exit Sub
+    End If
     ScreenLock
     SurfFromScreen S
     Dim As Long y0 = PtrY
@@ -725,6 +758,7 @@ Sub MovePointer()
     If b > ScrH - 1 Then b = ScrH - 1
     If a > ScrH - 1 Then a = ScrH - 1
     ScreenUnlock a, b
+    If XwActive Then XwPresent
 End Sub
 
 ' One turn of the event loop: script, input, timers, drawing.
@@ -752,6 +786,7 @@ Sub UIStep()
         n += 1
         If n > 40 OrElse (DlgTop >= 0 AndAlso DlgStack(DlgTop)->done) Then Exit Do
     Loop
+    If XwActive Then XwTick
     AppTick
     If DlgTop >= 0 AndAlso DlgStack(DlgTop)->tickFn <> 0 Then DlgStack(DlgTop)->tickFn(DlgStack(DlgTop))
     ' redraw only when something changed: an event, a ticking dialog, or the
@@ -799,7 +834,7 @@ End Function
 ' ---- dialog input ----
 
 Function Focusable(ByRef c As TCtl) As Boolean
-    Return Not c.hidden And Not c.disabled And (c.kind = CT_BUTTON Or c.kind = CT_EDIT Or c.kind = CT_LIST Or c.kind = CT_COMBO)
+    Return Not c.hidden And Not c.disabled And (c.kind = CT_BUTTON Or c.kind = CT_EDIT Or c.kind = CT_LIST Or c.kind = CT_COMBO Or c.kind = CT_CHECK)
 End Function
 
 Sub SetFocus(ByRef d As TDlg, ByVal i As Long)
@@ -825,6 +860,14 @@ Sub PressButton(ByVal d As TDlg Ptr, ByVal i As Long)
     End If
 End Sub
 
+Sub ToggleCheck(ByVal d As TDlg Ptr, ByVal i As Long)
+    d->focus = i
+    d->c(i).checked = Not d->c(i).checked
+    If d->clickFn <> 0 Then
+        If d->clickFn(d, i) Then d->done = True
+    End If
+End Sub
+
 Function FindButton(ByRef d As TDlg, ByVal wantDefault As Boolean) As Long
     Dim i As Long
     For i = 0 To d.nCtl - 1
@@ -846,11 +889,23 @@ Function HitCtl(ByRef d As TDlg, ByVal x As Long, ByVal y As Long) As Long
     Return -1
 End Function
 
+' One letter to the left: an accented one is two bytes.
+Function CaretBack(ByRef t As String, ByVal p As Long) As Long
+    If p <= 0 Then Return 0
+    p -= 1
+    Do While p > 0 AndAlso (t[p] And &hC0) = &h80
+        p -= 1
+    Loop
+    Return p
+End Function
+
 Function EditPosAt(ByRef c As TCtl, ByVal px As Long) As Long
     Dim As Long i, best = 0
-    For i = 0 To Len(c.text)
+    Do
         If TextW(Left(c.text, i)) <= px Then best = i
-    Next
+        If i >= Len(c.text) Then Exit Do
+        i += CharBytes(c.text, i)
+    Loop
     Return best
 End Function
 
@@ -859,10 +914,10 @@ Sub EditKey(ByRef c As TCtl, ByRef ev As UIEvent)
     If a > b Then Swap a, b
     Select Case ev.key
     Case K_LEFT
-        If c.caret > 0 Then c.caret -= 1
+        c.caret = CaretBack(c.text, c.caret)
         If Not ev.shift Then c.selStart = c.caret
     Case K_RIGHT
-        If c.caret < Len(c.text) Then c.caret += 1
+        If c.caret < Len(c.text) Then c.caret += CharBytes(c.text, c.caret)
         If Not ev.shift Then c.selStart = c.caret
     Case K_HOME
         c.caret = 0: If Not ev.shift Then c.selStart = 0
@@ -872,14 +927,15 @@ Sub EditKey(ByRef c As TCtl, ByRef ev As UIEvent)
         If b > a Then
             c.text = Left(c.text, a) & Mid(c.text, b + 1): c.caret = a
         ElseIf c.caret > 0 Then
-            c.text = Left(c.text, c.caret - 1) & Mid(c.text, c.caret + 1): c.caret -= 1
+            a = CaretBack(c.text, c.caret)
+            c.text = Left(c.text, a) & Mid(c.text, c.caret + 1): c.caret = a
         End If
         c.selStart = c.caret
     Case K_DEL
         If b > a Then
             c.text = Left(c.text, a) & Mid(c.text, b + 1): c.caret = a
         ElseIf c.caret < Len(c.text) Then
-            c.text = Left(c.text, c.caret) & Mid(c.text, c.caret + 2)
+            c.text = Left(c.text, c.caret) & Mid(c.text, c.caret + 1 + CharBytes(c.text, c.caret))
         End If
         c.selStart = c.caret
     Case Else
@@ -887,7 +943,7 @@ Sub EditKey(ByRef c As TCtl, ByRef ev As UIEvent)
             c.selStart = 0: c.caret = Len(c.text)
         ElseIf Len(ev.ch) And Not ev.ctrl Then
             c.text = Left(c.text, a) & ev.ch & Mid(c.text, b + 1)
-            c.caret = a + 1: c.selStart = c.caret
+            c.caret = a + Len(ev.ch): c.selStart = c.caret
         End If
     End Select
 End Sub
@@ -960,6 +1016,8 @@ Sub DialogEvent(ByVal d As TDlg Ptr, ByRef ev As UIEvent)
                 If d->clickFn <> 0 Then
                     If d->clickFn(d, i) Then d->done = True
                 End If
+            Case CT_CHECK
+                ToggleCheck d, i
             Case CT_CUSTOM, CT_RADIO
                 If d->clickFn <> 0 Then
                     If d->clickFn(d, i) Then d->done = True
@@ -1021,7 +1079,9 @@ Sub DialogEvent(ByVal d As TDlg Ptr, ByRef ev As UIEvent)
                 Case CT_EDIT
                     EditKey d->c(f), ev
                 Case CT_BUTTON
-                    If ev.key = K_SPACE Then PressButton d, f
+                    If ev.key = K_SPACE Then PressButton d, f: Exit Sub
+                Case CT_CHECK
+                    If ev.key = K_SPACE Then ToggleCheck d, f: Exit Sub
                 Case CT_LIST
                     Dim As Long n = ListCount
                     If ev.key = K_UP And d->c(f).sel > 0 Then d->c(f).sel -= 1
@@ -1036,9 +1096,12 @@ Sub DialogEvent(ByVal d As TDlg Ptr, ByRef ev As UIEvent)
             If Len(ev.ch) Or ev.alt Then
                 If ev.alt Or (f >= 0 AndAlso d->c(f).kind <> CT_EDIT) Then
                     For i = 0 To d->nCtl - 1
-                        If d->c(i).kind = CT_BUTTON And Not d->c(i).hidden Then
+                        If (d->c(i).kind = CT_BUTTON Or d->c(i).kind = CT_CHECK) And Not d->c(i).hidden And Not d->c(i).disabled Then
                             Dim As Long p = InStr(d->c(i).text, "&")
-                            If p AndAlso UCase(Mid(d->c(i).text, p + 1, 1)) = Chr(ev.key) Then PressButton d, i: Exit For
+                            If p AndAlso UCase(Mid(d->c(i).text, p + 1, 1)) = Chr(ev.key) Then
+                                If d->c(i).kind = CT_CHECK Then ToggleCheck d, i Else PressButton d, i
+                                Exit For
+                            End If
                         End If
                     Next
                 End If
@@ -1049,10 +1112,37 @@ End Sub
 
 ' ---- MsgBox, as VB had it ----
 
-Function MsgBox(ByRef prompt As String, ByVal flags As Long = 0, ByRef title As String = "SolidCraft 2000") As Long
+' Breaks lines that are wider than maxw: at a space, or (a long path) after
+' a slash, or anywhere if there's neither.
+Function FitLines(ByRef t As String, ByVal maxw As Long) As String
+    Dim As String r, rest = t & Chr(10), ln
+    Do While Len(rest)
+        Dim As Long p = InStr(rest, Chr(10))
+        ln = Left(rest, p - 1): rest = Mid(rest, p + 1)
+        Do While TextW(ln) > maxw
+            Dim As Long n = Len(ln), k
+            Do While n > 1 And TextW(Left(ln, n)) > maxw
+                n = CaretBack(ln, n)
+            Loop
+            k = InStrRev(Left(ln, n), " ")
+            If k < n \ 3 Then k = InStrRev(Left(ln, n), "/")
+            If k < n \ 3 Then k = n
+            r &= RTrim(Left(ln, k)) & Chr(10)
+            ln = Mid(ln, k + 1)
+        Loop
+        r &= ln & Chr(10)
+    Loop
+    Return Left(r, Len(r) - 1)
+End Function
+
+' The message box itself: an icon, the text, and one to three buttons. Returns
+' which button (1 to nb), or 0 if it was closed another way.
+Function BoxOf(ByRef sPrompt As String, ByVal iconKind As Long, ByRef title As String, caps() As String, ByVal nb As Long, ByVal defIdx As Long, ByVal cancelIdx As Long) As Long
     Dim d As TDlg
     Busy = False                 ' a question needs the arrow, not the hourglass
-    Dim As Long i, tw, nl = 1, iconKind = flags And &h70, btnSet = flags And 7
+    Dim As Long i, tw, nl = 1, bw = 75
+    Dim As Long iconW = IIf(iconKind, 32 + 16, 0)
+    Dim As String prompt = FitLines(sPrompt, IIf(ScrW > 700, 620, ScrW - 80) - iconW)
     Dim As String t = prompt, ln
     ' measure the text
     Do
@@ -1062,18 +1152,12 @@ Function MsgBox(ByRef prompt As String, ByVal flags As Long = 0, ByRef title As 
         If p = 0 Then Exit Do
         t = Mid(t, p + 1): nl += 1
     Loop
-    Dim As Long iconW = IIf(iconKind, 32 + 16, 0)
     Dim As Long textH = nl * LINE_H
     Dim As Long bodyH = IIf(textH > 32 And iconKind, textH, IIf(iconKind, 32, textH))
-    Dim As String caps(2)
-    Dim As Long ids(2), nb
-    Select Case btnSet
-    Case MB_OKCANCEL: caps(0) = "OK": ids(0) = IDOK: caps(1) = "Cancel": ids(1) = IDCANCEL: nb = 2
-    Case MB_YESNOCANCEL: caps(0) = "&Yes": ids(0) = IDYES: caps(1) = "&No": ids(1) = IDNO: caps(2) = "Cancel": ids(2) = IDCANCEL: nb = 3
-    Case MB_YESNO: caps(0) = "&Yes": ids(0) = IDYES: caps(1) = "&No": ids(1) = IDNO: nb = 2
-    Case Else: caps(0) = "OK": ids(0) = IDOK: nb = 1
-    End Select
-    Dim As Long bw = 75, bh = 23, gap = 6, btnRow = nb * bw + (nb - 1) * gap
+    For i = 0 To nb - 1
+        If TextW(AmpStrip(caps(i))) + 24 > bw Then bw = TextW(AmpStrip(caps(i))) + 24
+    Next
+    Dim As Long bh = 23, gap = 6, btnRow = nb * bw + (nb - 1) * gap
     Dim As Long cw = 12 + iconW + tw + 20
     If cw < btnRow + 24 Then cw = btnRow + 24
     If cw < TextW(title, True) + 50 Then cw = TextW(title, True) + 50
@@ -1085,15 +1169,36 @@ Function MsgBox(ByRef prompt As String, ByVal flags As Long = 0, ByRef title As 
         i = AddCtl(d, CT_ICON, 12, 12, 32, 32): d.c(i).tag = iconKind
     End If
     AddCtl d, CT_LABEL, 12 + iconW, 12 + IIf(iconKind And textH < 32, (32 - textH) \ 2, 0), tw, textH, prompt
-    Dim As Long bx = (cw - btnRow) \ 2, defIdx = IIf(flags And MB_DEFBUTTON2, 1, 0)
+    Dim As Long bx = (cw - btnRow) \ 2
     For i = 0 To nb - 1
-        Dim As Long ci = AddCtl(d, CT_BUTTON, bx + i * (bw + gap), 12 + bodyH + 18, bw, bh, caps(i), ids(i))
+        Dim As Long ci = AddCtl(d, CT_BUTTON, bx + i * (bw + gap), 12 + bodyH + 18, bw, bh, caps(i), i + 1)
         d.c(ci).isDefault = (i = defIdx)
-        d.c(ci).isCancel = (ids(i) = IDCANCEL) Or (nb = 1) Or (btnSet = MB_YESNO And ids(i) = IDNO)
+        d.c(ci).isCancel = (i = cancelIdx)
         If i = defIdx Then d.focus = ci
     Next
-    LogLine "msgbox: " & Left(prompt, 60)
-    Dim As Long r = RunDialog(d)
-    If r = 0 Then r = IIf(btnSet = MB_YESNO, IDNO, IIf(btnSet = MB_OK, IDOK, IDCANCEL))
-    Return r
+    LogLine "msgbox: " & sPrompt
+    Return RunDialog(d)
+End Function
+
+Function MsgBox(ByRef prompt As String, ByVal flags As Long = 0, ByRef title As String = "SolidCraft 2000") As Long
+    Dim As Long btnSet = flags And 7, nb, cancelIdx
+    Dim As String caps(2)
+    Dim As Long ids(2)
+    Select Case btnSet
+    Case MB_OKCANCEL: caps(0) = "OK": ids(0) = IDOK: caps(1) = "Cancel": ids(1) = IDCANCEL: nb = 2: cancelIdx = 1
+    Case MB_YESNOCANCEL: caps(0) = "&Yes": ids(0) = IDYES: caps(1) = "&No": ids(1) = IDNO: caps(2) = "Cancel": ids(2) = IDCANCEL: nb = 3: cancelIdx = 2
+    Case MB_YESNO: caps(0) = "&Yes": ids(0) = IDYES: caps(1) = "&No": ids(1) = IDNO: nb = 2: cancelIdx = 1
+    Case Else: caps(0) = "OK": ids(0) = IDOK: nb = 1: cancelIdx = 0
+    End Select
+    Dim As Long r = BoxOf(prompt, flags And &h70, title, caps(), nb, IIf(flags And MB_DEFBUTTON2, 1, 0), cancelIdx)
+    If r >= 1 Then Return ids(r - 1)
+    Return IIf(btnSet = MB_YESNO, IDNO, IIf(btnSet = MB_OK, IDOK, IDCANCEL))
+End Function
+
+' A message with two buttons that say what they do. Returns 1 or 2; Esc and
+' the close box are the second one.
+Function Ask2(ByRef prompt As String, ByVal iconKind As Long, ByRef title As String, ByRef b1 As String, ByRef b2 As String) As Long
+    Dim As String caps(1)
+    caps(0) = b1: caps(1) = b2
+    Return IIf(BoxOf(prompt, iconKind, title, caps(), 2, 0, 1) = 1, 1, 2)
 End Function

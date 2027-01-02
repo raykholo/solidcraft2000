@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.raykholo.solidcraft2000</id>
+  <name>SolidCraft 2000</name>
+  <summary>Parametric CAD, the way it was done in 2000</summary>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="io.github.raykholo">
+    <name>SolidCraft 2000 and SolidCraft 98 contributors</name>
+  </developer>
+  <description>
+    <p>
+      A small CAD program that looks and works as if the year were 2000. Sketch
+      a shape, make it solid, drill holes, round the edges, bend sheet
+      metal, and export an STL file for a 3D printer.
+    </p>
+    <ul>
+      <li>Fillets, chamfers, hole patterns, and sketches on side faces</li>
+      <li>Sheet metal with a flat pattern saved as DXF</li>
+      <li>Opens SolidCraft 98 parts, and upgrades them</li>
+      <li>A blue screen every 15 minutes or so, and the Stability Pack that stops it</li>
+    </ul>
+    <p>SolidCraft 2000 is a parody. It is not affiliated with SolidCraft.</p>
+  </description>
+  <launchable type="desktop-id">solidcraft2000.desktop</launchable>
+  <url type="homepage">https://github.com/raykholo/solidcraft2000</url>
+  <url type="bugtracker">https://github.com/raykholo/solidcraft2000/issues</url>
+  <provides>
+    <binary>solidcraft2000</binary>
+    <mediatype>application/x-solidcraft2000-part</mediatype>
+    <mediatype>application/x-solidcraft98-part</mediatype>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>
