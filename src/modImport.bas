@@ -71,7 +71,7 @@ Nope:
     If fh <> 0 Then Close #fh
 End Function
 
-' Reads the design at sPath into d. Returns False (after saying why) if it can't.
+' Reads the design at sPath into d. Returns False (and why, in LoadWhy) if it can't.
 Public Function ImportSolidCraft(ByVal sPath As String, d As TDesign) As Boolean
     Dim b() As Byte, n As Long, root As Long, feats As Long, k As Long, f As Long, sType As String
     Dim fh As Integer, sFormat As String
@@ -90,7 +90,7 @@ Public Function ImportSolidCraft(ByVal sPath As String, d As TDesign) As Boolean
     sFormat = JStr(JGet(root, "format"))
     feats = JGet(root, "features")
     If JKind(feats) <> JS_ARR Or (Left$(sFormat, 11) <> "solidcraft/" And Left$(sFormat, 11) <> "solvecraft/") Then
-        MsgBox "'" & sPath & "' isn't a SolidCraft design that SolidCraft 2000 can read.", vbExclamation, App.Title
+        LoadWhy = "That file isn't a SolidCraft design that SolidCraft 2000 can read."
         Exit Function
     End If
 
@@ -134,9 +134,8 @@ Public Function ImportSolidCraft(ByVal sPath As String, d As TDesign) As Boolean
     ImportSolidCraft = True
     Exit Function
 Failed:
+    LoadWhy = "Reading it as a SolidCraft design failed: " & Err.Description & "."
     If fh <> 0 Then Close #fh
-    MsgBox "Can't read '" & sPath & "' as a SolidCraft design." & vbCrLf & vbCrLf & _
-        "Run-time error '" & Err.Number & "':" & vbCrLf & Err.Description, vbExclamation, App.Title
 End Function
 
 Private Function StripBom(ByVal s As String) As String

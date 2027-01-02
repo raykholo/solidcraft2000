@@ -14,8 +14,13 @@ on:
 env:
   TWINBASIC_RELEASE: beta-x-1019
   TWINBASIC_ZIP: twinBASIC_IDE_BETA_1019.zip
+  TWINBASIC_SHA256: 7AB2BD9BA7A788A37CB0C3E49F72C13C146B95BF9493CE278CEEB526AFF905AC
   UPX_VERSION: "5.2.1"
+  UPX_SHA256: EABC6792A347D45E945BE7748423E7868FD01B0D2BCAA2F4B1031FD71FF69BDA
   INNO_SHA256: 27D49E9BC769E9D1B214C153011978DB90DC01C2ACD1DDCD9ED7B3FE3B96B538
+  # the last Setup that installed for everybody, to test upgrading from it
+  OLD_SETUP_VERSION: "1.2.0"
+  OLD_SETUP_SHA256: A9A1351A9FFA9E79F63EA9D7288122C4885F13EDEB24B0419EDD4A38C7A938AC
 
 jobs:
   oxford:
@@ -29,7 +34,7 @@ jobs:
 
   build:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 
@@ -42,12 +47,15 @@ jobs:
         run: |
           $ProgressPreference = "SilentlyContinue"
           Invoke-WebRequest "https://github.com/twinbasic/twinbasic/releases/download/$env:TWINBASIC_RELEASE/$env:TWINBASIC_ZIP" -OutFile tb.zip
+          if ((Get-FileHash tb.zip -Algorithm SHA256).Hash -ne $env:TWINBASIC_SHA256) { throw "The twinBASIC download doesn't match its checksum" }
           Expand-Archive tb.zip C:\tB
           Invoke-WebRequest "https://github.com/upx/upx/releases/download/v$env:UPX_VERSION/upx-$env:UPX_VERSION-win64.zip" -OutFile upx.zip
+          if ((Get-FileHash upx.zip -Algorithm SHA256).Hash -ne $env:UPX_SHA256) { throw "The UPX download doesn't match its checksum" }
           Expand-Archive upx.zip C:\upx
           Remove-Item tb.zip, upx.zip
 
       - name: Build
+        id: build
         shell: pwsh
         run: tools\ci\build.ps1 -TwinBasic C:\tB -Upx "C:\upx\upx-$env:UPX_VERSION-win64\upx.exe" -Out out
 
@@ -55,14 +63,28 @@ jobs:
         shell: pwsh
         run: python -c "import subprocess; subprocess.run(['out/SolidCraft2000.exe', '/LISTTEST'], check=True, timeout=30)"
 
+      - name: Test version comparison
+        shell: pwsh
+        run: python -c "import subprocess; subprocess.run(['out/SolidCraft2000.exe', '/UPDATETEST'], check=True, timeout=30)"
+
       - name: Smoke test, through the remote control, with screenshots
         shell: pwsh
         run: |
           python -m pip install --quiet pillow
           python tools/ci/smoke.py out/SolidCraft2000.exe shots
 
+      - name: First start, every default, errors, and updates, with screenshots
+        id: firstrun
+        if: success() || failure() && steps.build.outcome == 'success'
+        shell: pwsh
+        run: |
+          python -m pip install --quiet pillow
+          python tools/ci/firstrun.py out/SolidCraft2000.exe shots
+
       # Setup: Inno Setup 5.6.1, the last whose setup runs on Windows 2000 (and ReactOS)
       - name: Build Setup
+        id: setup
+        if: success() || failure() && steps.build.outcome == 'success'
         shell: pwsh
         run: |
           $ProgressPreference = "SilentlyContinue"
@@ -76,16 +98,30 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
           Get-ChildItem out
 
-      - name: Test Setup (install, open a part, uninstall), with screenshots
+      - name: Test Setup (install, uninstall, and upgrade from the last release), with screenshots
+        if: success() || failure() && steps.setup.outcome == 'success'
         shell: pwsh
-        run: python tools/ci/setuptest.py (Get-Item out\SolidCraft2000-*-setup.exe).FullName shots
+        run: |
+          $ProgressPreference = "SilentlyContinue"
+          $old = "$env:RUNNER_TEMP\SolidCraft2000-$env:OLD_SETUP_VERSION-setup.exe"
+          Invoke-WebRequest "https://github.com/raykholo/solidcraft2000/releases/download/v$env:OLD_SETUP_VERSION/SolidCraft2000-$env:OLD_SETUP_VERSION-setup.exe" -OutFile $old
+          if ((Get-FileHash $old -Algorithm SHA256).Hash -ne $env:OLD_SETUP_SHA256) { throw "The $env:OLD_SETUP_VERSION Setup doesn't match its checksum" }
+          python -m pip install --quiet pillow
+          python tools/ci/setuptest.py (Get-Item out\SolidCraft2000-*-windows-setup.exe).FullName $old shots
+
+      - name: Every screenshot is there
+        shell: pwsh
+        run: |
+          $missing = "installer-light", "installer-dark", "first-screen", "defaults-work", "icon", "dark", "error", "upgrade", "about", "update" |
+            Where-Object { -not (Test-Path "shots\windows-$_.png") }
+          if ($missing) { throw "No picture of: $missing" }
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: screenshots
           path: shots/
-          if-no-files-found: ignore
+          if-no-files-found: error
 
       - name: Screenshot (when the build fails, to see what the IDE was waiting for)
         if: failure()
@@ -122,20 +158,27 @@ jobs:
       - name: Release zip and floppy image
         run: |
           sudo apt-get install -y -qq mtools dosfstools zip > /dev/null
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then VER="${GITHUB_REF_NAME#v}"; else VER="dev-${GITHUB_SHA::7}"; fi
+          # the version is the one in the .vbp, and a tag has to say the same
+          APP="$(tr -d '\r' < src/SolidCraft2000.vbp | sed -n 's/^\(Major\|Minor\|Revision\)Ver=//p' | paste -sd.)"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF_NAME#v}"
+            [[ "$VER" == "$APP" ]] || { echo "::error::The tag says $VER, and src/SolidCraft2000.vbp says $APP"; exit 1; }
+          else
+            VER="$APP-dev-${GITHUB_SHA::7}"
+          fi
           echo "VER=$VER" >> "$GITHUB_ENV"
           mkdir -p dist-out
           # the zip: the EXE as built, with the readme, licence, and samples
-          D="SolidCraft2000-$VER"
+          D="SolidCraft2000-$VER-windows"
           mkdir -p "$D/Samples"
           cp out/SolidCraft2000.exe dist/README.TXT LICENSE NOTICE "$D/"
           cp samples/* "$D/Samples/"
           zip -q -r -X "dist-out/$D.zip" "$D"
           # Setup, named for this build like the rest
-          cp out/SolidCraft2000-*-setup.exe "dist-out/SolidCraft2000-$VER-setup.exe"
+          cp "out/SolidCraft2000-$APP-windows-setup.exe" "dist-out/SolidCraft2000-$VER-windows-setup.exe"
           # the floppy: the UPX-packed EXE, all on one 1.44 MB disk
-          mkfs.fat -C -F 12 -n "SC2000" "dist-out/SolidCraft2000-$VER-floppy.img" 1440 > /dev/null
-          I="dist-out/SolidCraft2000-$VER-floppy.img"
+          mkfs.fat -C -F 12 -n "SC2000" "dist-out/SolidCraft2000-$VER-windows-floppy.img" 1440 > /dev/null
+          I="dist-out/SolidCraft2000-$VER-windows-floppy.img"
           mcopy -i "$I" out/SC2000.EXE ::SC2000.EXE
           mcopy -i "$I" dist/README.TXT LICENSE NOTICE ::
           mmd -i "$I" ::Samples

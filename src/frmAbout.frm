@@ -2,7 +2,7 @@ VERSION 5.00
 Begin VB.Form frmAbout
    BorderStyle     =   3  'Fixed Dialog
    Caption         =   "About SolidCraft 2000"
-   ClientHeight    =   3840
+   ClientHeight    =   6060
    ClientLeft      =   45
    ClientTop       =   330
    ClientWidth     =   5760
@@ -31,15 +31,22 @@ Begin VB.Form frmAbout
       Height          =   375
       Left            =   4440
       TabIndex        =   0
-      Top             =   3300
+      Top             =   5520
       Width           =   1095
    End
    Begin VB.Label lblInfo
-      Height          =   1920
+      Height          =   2100
       Left            =   1920
       TabIndex        =   3
       Top             =   1080
       Width           =   3615
+   End
+   Begin VB.Label lblLegal
+      Height          =   1860
+      Left            =   240
+      TabIndex        =   6
+      Top             =   3300
+      Width           =   5295
    End
    Begin VB.Label lblTitle
       Caption         =   "SolidCraft 2000"
@@ -69,15 +76,15 @@ Begin VB.Form frmAbout
       BorderColor     =   &H00808080&
       X1              =   240
       X2              =   5520
-      Y1              =   3060
-      Y2              =   3060
+      Y1              =   5280
+      Y2              =   5280
    End
    Begin VB.Label lblWarn
       Caption         =   "Warning: this computer program is protected by a sense of humour."
       Height          =   495
       Left            =   240
       TabIndex        =   5
-      Top             =   3240
+      Top             =   5460
       Width           =   3975
    End
 End
@@ -122,6 +129,9 @@ Private Sub Form_Load()
         "    Machine Shop, Back Office PC" & vbCrLf & vbCrLf & _
         "Physical memory available to Windows:" & vbCrLf & "    " & MemoryKB() & " KB" & vbCrLf & vbCrLf & _
         "System stability:  Uptime: excellent"
+    lblLegal.Caption = "MIT License. Made by the SolidCraft 2000 and SolidCraft 98 contributors." & vbCrLf & vbCrLf & _
+        "SolidCraft 2000 is a parody. It is not affiliated with SolidCraft." & vbCrLf & vbCrLf & _
+        "Your parts stay on this computer. Once a day SolidCraft 2000 asks GitHub for the newest version number, and sends nothing else."
 End Sub
 
 ' The real figure, formatted like it's still impressive.

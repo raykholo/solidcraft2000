@@ -44,7 +44,11 @@ Public Sub ModemStop()
 End Sub
 
 Public Sub OpenHelpPage()
-    ShellExecuteA frmMain.hwnd, "open", HELP_URL, vbNullString, vbNullString, 1
+    OpenWebPage HELP_URL
+End Sub
+
+Public Sub OpenWebPage(ByVal sUrl As String)
+    ShellExecuteA frmMain.hwnd, "open", sUrl, vbNullString, vbNullString, 1
 End Sub
 
 Private Sub BuildHandshake()

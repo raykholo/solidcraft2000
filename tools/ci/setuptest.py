@@ -1,300 +1,313 @@
-"""Tests SolidCraft 2000 Setup on the CI runner, with screenshots.
+"""Tests SolidCraft 2000 Setup on the CI runner, with pictures of its pages.
 
-    python tools/ci/setuptest.py out/SolidCraft2000-1.2.0-setup.exe shots
+    python tools/ci/setuptest.py out/SolidCraft2000-1.3.0-windows-setup.exe old/SolidCraft2000-1.2.0-setup.exe shots
 
-1. The complete wizard install, with window-only screenshots of every page.
-2. A silent Custom install with everything: the files, the .sc2 and .sc98
-   file types, and the Stability Pack setting.
-3. The installed program opens a part named on its command line (through
-   the remote control, to check it), and a double-click on a .sc2 opens it
-   (a screenshot).
-4. A silent uninstall takes the files, the file types, and the setting away.
+1. No administrator: Setup's manifest says asInvoker, and a silent install
+   works with the token of somebody who isn't one. Everything lands under the
+   person's own profile and registry. The program opens a part named on its
+   command line, and a double-click on a .sc2 opens it.
+2. Setup asks to close a running SolidCraft 2000.
+3. The whole wizard over the installed version, twice: in light mode, then in
+   dark mode.
+4. The uninstaller takes its own things away, and leaves the person's parts.
+5. Upgrades over the released 1.2.0, which was installed for everybody: a
+   silent one while 1.2.0 is running, and one through the wizard. One entry is
+   left in Installed apps, the settings are kept, and the program starts.
+6. When the old version can't be removed, the new one is installed anyway.
 
-Fails if any of it doesn't happen.
+Everything runs, also after something fails, and then it fails with a list.
 """
-import ctypes
-from ctypes import wintypes
 import os
-import socket
+from pathlib import Path
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
+import traceback
 import winreg
-from pathlib import Path
 
-from PIL import Image, ImageGrab
+from PIL import ImageGrab
 
-SETUP, OUT = Path(sys.argv[1]).resolve(), Path(sys.argv[2])
+import desk
+
+SETUP, OLD, OUT = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), Path(sys.argv[3])
 OUT.mkdir(parents=True, exist_ok=True)
-DIR = Path(r"C:\SC2K Test")
+VERSION = SETUP.name.split("-")[1]
+HOME = Path(os.environ["LOCALAPPDATA"]) / "Programs" / "SolidCraft 2000"
+EXE = HOME / "SolidCraft2000.exe"
+ENTRY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{35AA5046-47F5-439D-B345-B854C4B941AF}_is1"
+OPTIONS = r"Software\VB and VBA Program Settings\SolidCraft 2000\Options"
+HKCU, HKLM = winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE
+VIEW32, VIEW64 = winreg.KEY_WOW64_32KEY, winreg.KEY_WOW64_64KEY
+QUIET = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"]
+WORK = Path(tempfile.mkdtemp(prefix="sc2k-"))
 problems = []
-user32 = ctypes.windll.user32
-
-
-# Declare pointer-sized handles explicitly: CI runs 64-bit Python.
-gdi32 = ctypes.windll.gdi32
-CALLBACK = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
-for dll, name, args, result in [
-    (user32, "EnumWindows", [CALLBACK, wintypes.LPARAM], wintypes.BOOL),
-    (user32, "EnumChildWindows", [wintypes.HWND, CALLBACK, wintypes.LPARAM], wintypes.BOOL),
-    (user32, "IsWindowVisible", [wintypes.HWND], wintypes.BOOL),
-    (user32, "IsWindowEnabled", [wintypes.HWND], wintypes.BOOL),
-    (user32, "GetClassNameW", [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int], ctypes.c_int),
-    (user32, "GetWindowTextW", [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int], ctypes.c_int),
-    (user32, "GetWindowRect", [wintypes.HWND, ctypes.POINTER(wintypes.RECT)], wintypes.BOOL),
-    (user32, "GetDC", [wintypes.HWND], wintypes.HDC),
-    (user32, "ReleaseDC", [wintypes.HWND, wintypes.HDC], ctypes.c_int),
-    (user32, "PrintWindow", [wintypes.HWND, wintypes.HDC, wintypes.UINT], wintypes.BOOL),
-    (user32, "PostMessageW", [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM], wintypes.BOOL),
-    (user32, "SendMessageW", [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM], wintypes.LPARAM),
-    (gdi32, "CreateCompatibleDC", [wintypes.HDC], wintypes.HDC),
-    (gdi32, "CreateCompatibleBitmap", [wintypes.HDC, ctypes.c_int, ctypes.c_int], wintypes.HBITMAP),
-    (gdi32, "SelectObject", [wintypes.HDC, wintypes.HANDLE], wintypes.HANDLE),
-    (gdi32, "DeleteObject", [wintypes.HANDLE], wintypes.BOOL),
-    (gdi32, "DeleteDC", [wintypes.HDC], wintypes.BOOL),
-    (gdi32, "GetDIBits", [wintypes.HDC, wintypes.HBITMAP, wintypes.UINT, wintypes.UINT,
-                          ctypes.c_void_p, ctypes.c_void_p, wintypes.UINT], ctypes.c_int),
-]:
-    fn = getattr(dll, name)
-    fn.argtypes, fn.restype = args, result
-user32.SetProcessDPIAware()
-
-
-def windows(parent=None):
-    found = []
-
-    @CALLBACK
-    def collect(hwnd, unused):
-        found.append(hwnd)
-        return True
-
-    if parent is None:
-        user32.EnumWindows(collect, 0)
-    else:
-        user32.EnumChildWindows(parent, collect, 0)
-    return found
-
-
-def caption(hwnd, class_name=False):
-    buf = ctypes.create_unicode_buffer(2048)
-    fn = user32.GetClassNameW if class_name else user32.GetWindowTextW
-    fn(hwnd, buf, len(buf))
-    return buf.value.replace("&", "")
-
-
-def wizard():
-    for hwnd in windows():
-        rect = wintypes.RECT()
-        user32.GetWindowRect(hwnd, ctypes.byref(rect))
-        if (caption(hwnd, True) == "TWizardForm" and user32.IsWindowVisible(hwnd)
-                and rect.right > rect.left and rect.bottom > rect.top):
-            return hwnd
-    return None
-
-
-def wait_for(predicate, description, timeout=60):
-    until = time.monotonic() + timeout
-    while time.monotonic() < until:
-        value = predicate()
-        if value:
-            return value
-        time.sleep(0.1)
-    raise RuntimeError("Timed out waiting for " + description)
-
-
-def control(text):
-    hwnd = wizard()
-    return next((child for child in windows(hwnd) if user32.IsWindowVisible(child)
-                 and caption(child) == text), None) if hwnd else None
-
-
-def page(text, timeout=60):
-    wait_for(lambda: control(text), text, timeout)
-
-
-def click(text):
-    child = wait_for(lambda: (h if (h := control(text)) and user32.IsWindowEnabled(h)
-                             else None), "enabled " + text)
-    # Post the click so Install can keep processing while we capture progress.
-    if not user32.PostMessageW(child, 0x00F5, 0, 0):  # BM_CLICK
-        raise ctypes.WinError()
-
-
-def shot(name, hwnd=None):
-    screen_name = name.replace("setup-", "screen-", 1)
-    ImageGrab.grab().save(OUT / f"{screen_name}.png")
-    if hwnd is not None:
-        rect = wintypes.RECT()
-        if not user32.GetWindowRect(hwnd, ctypes.byref(rect)):
-            raise ctypes.WinError()
-        width, height = rect.right - rect.left, rect.bottom - rect.top
-        dc = user32.GetDC(hwnd)
-        mem = gdi32.CreateCompatibleDC(dc)
-        bitmap = gdi32.CreateCompatibleBitmap(dc, width, height)
-        old = gdi32.SelectObject(mem, bitmap)
-        try:
-            if not user32.PrintWindow(hwnd, mem, 2):  # PW_RENDERFULLCONTENT
-                raise ctypes.WinError()
-            gdi32.SelectObject(mem, old)
-            # BITMAPINFOHEADER: top-down, 32-bit uncompressed BGRX pixels.
-            import struct
-            info = ctypes.create_string_buffer(struct.pack(
-                "<IiiHHIIiiII", 40, width, -height, 1, 32, 0, 0, 0, 0, 0, 0))
-            pixels = ctypes.create_string_buffer(width * height * 4)
-            if gdi32.GetDIBits(mem, bitmap, 0, height, pixels, info, 0) != height:
-                raise ctypes.WinError()
-            window = Image.frombytes("RGB", (width, height), pixels.raw, "raw", "BGRX")
-            canvas = Image.new("RGB", (width + 32, height + 32), "#3A6EA5")
-            canvas.paste(window, (16, 16))
-            canvas.save(OUT / f"{name}.png")
-        finally:
-            gdi32.SelectObject(mem, old)
-            gdi32.DeleteObject(bitmap)
-            gdi32.DeleteDC(mem)
-            user32.ReleaseDC(hwnd, dc)
-    print(f"screenshot {name if hwnd else screen_name}.png", flush=True)
 
 
 def check(ok, what):
     print(("ok   " if ok else "FAIL ") + what, flush=True)
     if not ok:
         problems.append(what)
+    return ok
 
 
-def reg(root, path, name=""):
-    try:
-        with winreg.OpenKey(root, path) as k:
-            return winreg.QueryValueEx(k, name)[0]
-    except OSError:
-        return None
+def save(image, name):
+    image.save(OUT / f"{name}.png")
+    print(f"picture {name}.png", flush=True)
 
 
-# 1. Install through every wizard page, retaining a separate silent-install check.
-install_options = [f"/DIR={DIR}", "/COMPONENTS=program,samples,stability",
-                   "/TASKS=assoc,assoc98,desktopicon", "/NORESTART"]
-p = subprocess.Popen([str(SETUP), *install_options, f"/LOG={OUT / 'wizard.log'}"])
-page("Next >")
-shot("setup-01-welcome", wizard())
-click("Next >")
-page("I accept the agreement")
-click("I accept the agreement")
-wait_for(lambda: user32.SendMessageW(control("I accept the agreement"),
-                                    0x00F0, 0, 0) == 1, "accepted licence")
-shot("setup-02-licence", wizard())
-click("Next >")
-for name, heading in [
-    ("03-information", "Information"),
-    ("04-folder", "Select Destination Location"),
-    ("05-components", "Select Components"),
-    ("06-start-menu-folder", "Select Start Menu Folder"),
-    ("07-tasks", "Select Additional Tasks"),
-    ("08-ready", "Ready to Install"),
-]:
-    page(heading)
-    shot("setup-" + name, wizard())
-    if name != "08-ready":
-        click("Next >")
-click("Install")
-page("Installing")
-shot("setup-09-installing", wizard())
-# InfoAfterFile adds a second Information page after installation.
-page("Information", timeout=300)
-click("Next >")
-page("Finish")
-# Prevent post-install application/readme windows from disturbing later checks.
-for text in ("Launch SolidCraft 2000", "View README.TXT"):
-    child = control(text)
-    if child and user32.SendMessageW(child, 0x00F0, 0, 0) == 1:
-        click(text)
-        wait_for(lambda: user32.SendMessageW(child, 0x00F0, 0, 0) == 0,
-                 "unchecked " + text)
-shot("setup-10-finish", wizard())
-click("Finish")
-check(p.wait(timeout=30) == 0, "wizard install exits 0")
-# Inno's postinstall run list may launch the program on Finish. Close that
-# instance before the independent command-line/remote-control checks below.
-subprocess.run(["taskkill", "/F", "/IM", "SolidCraft2000.exe"], capture_output=True)
+def entries():
+    """SolidCraft 2000 in Installed apps: [(where, version)]."""
+    found = []
+    for where, root, view in (("everybody, 32-bit", HKLM, VIEW32), ("everybody, 64-bit", HKLM, VIEW64), ("this person", HKCU, 0)):
+        version = desk.reg(root, ENTRY, "DisplayVersion", view)
+        if version:
+            found.append((where, version))
+    return found
 
-# 2. a silent Custom install, everything ticked
-r = subprocess.run([str(SETUP), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", f"/DIR={DIR}",
-                    "/COMPONENTS=program,samples,stability", "/TASKS=assoc,assoc98,desktopicon",
-                    f"/LOG={OUT / 'setup.log'}"], timeout=300)
-check(r.returncode == 0, f"silent install exits 0 (got {r.returncode})")
-exe = DIR / "SolidCraft2000.exe"
-check(exe.exists(), "SolidCraft2000.exe installed")
-check((DIR / "Samples" / "Filleted Plate.sc2").exists(), "the samples installed")
-check((DIR / "README.TXT").exists() and (DIR / "LICENSE.TXT").exists(), "README.TXT and LICENSE.TXT installed")
-check(reg(winreg.HKEY_CLASSES_ROOT, ".sc2") == "SolidCraft2000.Part", ".sc2 is a SolidCraft 2000 Part")
-cmd = reg(winreg.HKEY_CLASSES_ROOT, r"SolidCraft2000.Part\shell\open\command") or ""
-check(str(exe).lower() in cmd.lower() and '"%1"' in cmd, f".sc2 opens with the installed EXE ({cmd})")
-check(reg(winreg.HKEY_CLASSES_ROOT, ".sc98") == "SolidCraft2000.Part98", ".sc98 opens in SolidCraft 2000 too")
-check(reg(winreg.HKEY_CURRENT_USER, r"Software\VB and VBA Program Settings\SolidCraft 2000\Options",
-          "StabilityPack") == "1", "the Stability Pack setting is on")
 
-# 3. the installed program opens a part named on its command line
-part = DIR / "Samples" / "Filleted Plate.sc2"
-p = subprocess.Popen([str(exe), "/REMOTE", str(part)])
-s = None
-for _ in range(60):
-    try:
-        s = socket.create_connection(("127.0.0.1", 9898), timeout=60)
-        break
-    except OSError:
-        time.sleep(1)
-if s is None:
-    check(False, "the installed program answers on port 9898")
-else:
-    buf = b""
-
-    def say(c):
-        global buf
-        s.sendall(c.encode("latin-1") + b"\r\n")
-        lines = []
-        while True:
-            while b"\n" not in buf:
-                buf += s.recv(4096)
-            raw, buf = buf.split(b"\n", 1)
-            line = raw.decode("latin-1").rstrip("\r")
-            if line == ".":
-                return "\n".join(lines)
-            lines.append(line)
-
-    say("wait 4000")
-    t = say("look")
-    (OUT / "setup-open.log").write_text(t, encoding="utf-8")
-    shot("setup-6-opened")
-    check("Filleted Plate" in t and "Rebuild error" not in t, "the part named on the command line opened")
-    try:
-        say("quit")
-    except OSError:
-        pass
-    s.close()
-try:
-    p.wait(timeout=30)
-except subprocess.TimeoutExpired:
-    p.kill()
-    p.wait()
-
-# ...and from a double-click, through the file type
-os.startfile(str(DIR / "Samples" / "Sheet Metal Tray.sc2"))
-time.sleep(12)
-shot("setup-7-double-click")
-subprocess.run(["taskkill", "/F", "/IM", "SolidCraft2000.exe"], capture_output=True)
-time.sleep(2)
-
-# 4. a silent uninstall leaves nothing behind
-r = subprocess.run([str(DIR / "unins000.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], timeout=120)
-for _ in range(60):                  # the uninstaller runs on from a copy in %TEMP%
-    if not exe.exists():
-        break
+def stop_programs():
+    for name in ("SolidCraft2000.exe", "notepad.exe"):
+        subprocess.run(["taskkill", "/F", "/IM", name], capture_output=True)
     time.sleep(1)
-time.sleep(2)
-check(not exe.exists(), "the uninstaller removed SolidCraft2000.exe")
-check(reg(winreg.HKEY_CLASSES_ROOT, ".sc2") is None, "the uninstaller removed the .sc2 file type")
-check(reg(winreg.HKEY_CLASSES_ROOT, "SolidCraft2000.Part") is None, "the uninstaller removed SolidCraft2000.Part")
-check(reg(winreg.HKEY_CURRENT_USER, r"Software\VB and VBA Program Settings\SolidCraft 2000\Options",
-          "StabilityPack") is None, "the uninstaller removed the Stability Pack setting")
 
+
+def gone(path, seconds=60):
+    end = time.monotonic() + seconds
+    while path.exists() and time.monotonic() < end:
+        time.sleep(0.5)
+    return not path.exists()
+
+
+def uninstall():
+    """The uninstaller goes on from a copy of itself in %TEMP%, so wait for the file to go."""
+    r = subprocess.run([str(HOME / "unins000.exe"), *QUIET], timeout=120)
+    check(r.returncode == 0 and gone(HOME / "unins000.exe"), "the uninstaller runs to its end")
+    time.sleep(1)
+
+
+def starts(part, title):
+    """The installed program opens this part."""
+    app = desk.Remote(EXE, part)
+    try:
+        seen = app.look()
+        check(title in seen and "Rebuild error" not in seen, f"the installed program opens {part.name}")
+        app.do("menu Help > About SolidCraft 2000", "wait 500")
+        check(f"Version {VERSION}" in app.look(), f"...and is version {VERSION}")
+        app.do("key enter", "wait 300")
+        return desk.picture(app.main())
+    finally:
+        app.quit()
+
+
+# ---- the wizard ----
+
+def wizard():
+    return desk.find(class_name="TWizardForm")
+
+
+def control(text):
+    return desk.child(wizard(), text)
+
+
+def page(text, timeout=60):
+    desk.wait_for(lambda: control(text), f"the page {text!r}", timeout)
+    time.sleep(0.2)
+    return desk.picture(wizard())
+
+
+def click(text):
+    desk.press(desk.wait_for(lambda: (c if (c := control(text)) and desk.user32.IsWindowEnabled(c) else None), f"the button {text!r}"))
+
+
+def through_wizard(*options, older=False):
+    """Every page with every default, and a picture of each: {name: picture}."""
+    p = subprocess.Popen([str(SETUP), "/NORESTART", f"/LOG={OUT / 'wizard.log'}", *options])
+    pages = {"Welcome": page("Next >")}
+    click("Next >")
+    if older:
+        pages["Older version"] = page("An older version is installed")
+        click("Next >")
+    page("I accept the agreement")
+    click("I accept the agreement")
+    desk.wait_for(lambda: desk.user32.SendMessageW(control("I accept the agreement"), 0x00F0, 0, 0) == 1, "the accepted license")
+    pages["License"] = desk.picture(wizard())
+    click("Next >")
+    for name, heading in (("Information", "Information"), ("Folder", "Select Destination Location"),
+                          ("Components", "Select Components"), ("Start menu", "Select Start Menu Folder"),
+                          ("Tasks", "Select Additional Tasks")):
+        pages[name] = page(heading)
+        click("Next >")
+    pages["Ready"] = page("Ready to Install")
+    click("Install")
+    pages["Installing"] = page("Installing")
+    pages["Read me"] = page("Information", timeout=180)     # InfoAfterFile
+    click("Next >")
+    pages["Finish"] = page("Finish")
+    click("Finish")                                         # with "Launch SolidCraft 2000" ticked, as it is
+    check(p.wait(timeout=60) == 0, "the wizard ends well")
+    return pages
+
+
+# ---- the tests ----
+
+def no_administrator():
+    data = SETUP.read_bytes()
+    check(b'level="asInvoker"' in data and b'level="requireAdministrator"' not in data and b'level="highestAvailable"' not in data,
+          "Setup's manifest asks for no administrator")
+    here = WORK / "setup.exe"
+    shutil.copy(SETUP, here)
+    code = desk.run_as_normal_user([here, *QUIET, "/COMPONENTS=program,samples,stability", "/TASKS=assoc,assoc98,desktopicon",
+                                    f"/LOG={WORK / 'setup.log'}"])
+    if (WORK / "setup.log").exists():
+        shutil.copy(WORK / "setup.log", OUT / "setup.log")
+    check(code == 0, f"a silent install works for a normal user (exit code {code})")
+    check(EXE.exists(), f"the program is in {HOME}")
+    check((HOME / "Samples" / "Filleted Plate.sc2").exists(), "the samples are there")
+    check((HOME / "README.TXT").exists() and (HOME / "LICENSE.TXT").exists(), "README.TXT and LICENSE.TXT are there")
+    check(entries() == [("this person", VERSION)], f"one entry in Installed apps, for this person ({entries()})")
+    classes = "Software\\Classes\\"
+    check(desk.reg(HKCU, classes + ".sc2") == "SolidCraft2000.Part", ".sc2 is a SolidCraft 2000 Part")
+    command = desk.reg(HKCU, classes + r"SolidCraft2000.Part\shell\open\command") or ""
+    check(str(EXE).lower() in command.lower() and '"%1"' in command, f".sc2 opens with the installed program ({command})")
+    check(desk.reg(HKCU, classes + ".sc98") == "SolidCraft2000.Part98", ".sc98 opens in SolidCraft 2000 too")
+    check(desk.reg(HKLM, classes + ".sc2") is None, "nothing is registered for everybody")
+    check(desk.reg(HKCU, OPTIONS, "StabilityPack") == "1", "the Stability Pack setting is on")
+    starts(HOME / "Samples" / "Filleted Plate.sc2", "Filleted Plate")
+    # ...and from a double-click, through the file type
+    os.startfile(str(HOME / "Samples" / "Sheet Metal Tray.sc2"))
+    try:
+        desk.wait_for(lambda: desk.find("SolidCraft 2000"), "the window after a double-click", 30)
+        check(True, "a double-click on a .sc2 starts the program")
+        time.sleep(4)
+        ImageGrab.grab().save(OUT / "screen-double-click.png")
+    finally:
+        stop_programs()
+
+
+def asks_to_close():
+    app = desk.Remote(EXE)
+    try:
+        setup = subprocess.Popen([str(SETUP)])
+
+        def asked():
+            return next((w for w in desk.windows() if desk.user32.IsWindowVisible(w) and desk.caption(w, True) == "#32770"
+                         and any("SolidCraft 2000 is currently running" in desk.content(c) for c in desk.windows(w))), None)
+        box = desk.wait_for(asked, "Setup's question to close SolidCraft 2000", 30)
+        check(True, "Setup asks to close a running SolidCraft 2000")
+        desk.press(desk.child(box, "Cancel"))
+        setup.wait(timeout=30)
+        check(app.process.poll() is None, "Cancel leaves it running")
+    finally:
+        app.quit()
+
+
+def both_themes():
+    desk.reg_set(HKCU, OPTIONS, "StabilityPack", "0")
+    for dark in (False, True):
+        desk.set_theme(dark)
+        try:
+            pages = through_wizard()
+        finally:
+            desk.set_theme(False)
+        desk.wait_for(lambda: desk.find("SolidCraft 2000"), "the program, started from the last page", 30)
+        check(True, "the last page starts the program")
+        stop_programs()
+        for i, (name, image) in enumerate(pages.items(), 1):
+            if not dark:
+                save(image, f"setup-{i:02}-{name.lower().replace(' ', '-')}")
+        save(desk.sheet(pages), "windows-installer-" + ("dark" if dark else "light"))
+    check(entries() == [("this person", VERSION)], f"installed over itself: still one entry ({entries()})")
+
+
+def uninstalls():
+    mine = [HOME / "My Lid.sc2", HOME / "Samples" / "My Box.sc2"]
+    for part in mine:
+        shutil.copy(HOME / "Samples" / "Filleted Plate.sc2", part)
+    uninstall()
+    check(all(part.exists() for part in mine), "the uninstaller leaves the person's own parts")
+    left = [p for p in HOME.rglob("*") if p.is_file() and p not in mine]
+    check(not left, f"...and nothing of its own ({[p.name for p in left]})")
+    check(entries() == [], "the entry in Installed apps is gone")
+    for key in (r"Software\Classes\.sc2", r"Software\Classes\SolidCraft2000.Part", r"Software\Classes\.sc98",
+                r"Software\Classes\SolidCraft2000.Part98"):
+        check(desk.reg(HKCU, key) is None, f"{key} is gone")
+    check(desk.reg(HKCU, OPTIONS, "StabilityPack") is None, "the settings are gone")
+    shutil.rmtree(HOME)
+
+
+def install_old():
+    r = subprocess.run([str(OLD), *QUIET, "/COMPONENTS=program,samples,stability", "/TASKS=assoc"], timeout=120)
+    folder = Path(desk.reg(HKLM, ENTRY, "InstallLocation", VIEW32) or "nowhere")
+    check(r.returncode == 0 and (folder / "SolidCraft2000.exe").exists() and entries() == [("everybody, 32-bit", "1.2.0")],
+          f"1.2.0 is installed for everybody, in {folder}")
+    desk.reg_set(HKCU, OPTIONS, "Changed", "yes")     # a setting of the person's own
+    return folder
+
+
+def upgraded(folder):
+    check(gone(folder / "SolidCraft2000.exe", 5), "the old version's files are gone")
+    check(entries() == [("this person", VERSION)], f"one entry is left in Installed apps, the new one ({entries()})")
+    check(desk.reg(HKCU, OPTIONS, "StabilityPack") == "1" and desk.reg(HKCU, OPTIONS, "Changed") == "yes", "the settings are kept")
+    check(desk.reg(HKCU, r"Software\Classes\.sc2") == "SolidCraft2000.Part", ".sc2 opens in the new version")
+
+
+def upgrade_silent():
+    folder = install_old()
+    old = subprocess.Popen([str(folder / "SolidCraft2000.exe")])
+    desk.wait_for(lambda: desk.find("SolidCraft 2000", old.pid), "the window of 1.2.0", 30)
+    time.sleep(6)                                    # its splash screen
+    # without the Stability Pack: the setting has to come from the old version
+    r = subprocess.run([str(SETUP), *QUIET, "/COMPONENTS=program,samples", "/TASKS=assoc", f"/LOG={OUT / 'upgrade-silent.log'}"], timeout=240)
+    check(r.returncode == 0, f"a silent upgrade works while 1.2.0 is running (exit code {r.returncode})")
+    check(old.poll() is not None, "Setup closed the running 1.2.0")
+    if old.poll() is None:
+        old.kill()
+    upgraded(folder)
+    uninstall()
+
+
+def upgrade_wizard():
+    folder = install_old()
+    pages = through_wizard(older=True)
+    stop_programs()
+    upgraded(folder)
+    window = starts(HOME / "Samples" / "Filleted Plate.sc2", "Filleted Plate")
+    save(desk.sheet({"Setup finds 1.2.0": pages["Older version"], "Ready": pages["Ready"],
+                     "Finish": pages["Finish"], "The upgraded program": window}, 2), "windows-upgrade")
+    uninstall()
+
+
+def old_stays():
+    """An entry for everybody whose uninstaller doesn't run: as when the person says No."""
+    desk.reg_set(HKLM, ENTRY, "UninstallString", r'"C:\Gone\unins000.exe"', VIEW32)
+    desk.reg_set(HKLM, ENTRY, "DisplayVersion", "1.2.0", VIEW32)
+    try:
+        log = OUT / "old-stays.log"
+        r = subprocess.run([str(SETUP), *QUIET, f"/LOG={log}"], timeout=120)
+        check(r.returncode == 0 and EXE.exists(), "when the old version can't be removed, the new one is installed anyway")
+        check("is still in the list of installed programs" in log.read_text(encoding="utf-8-sig", errors="replace"),
+              "...and Setup says that the old one is still there")
+        uninstall()
+    finally:
+        winreg.DeleteKeyEx(HKLM, ENTRY, VIEW32, 0)
+
+
+for test in (no_administrator, asks_to_close, both_themes, uninstalls, upgrade_silent, upgrade_wizard, old_stays):
+    print(f"--- {test.__name__}", flush=True)
+    try:
+        test()
+    except Exception as e:
+        traceback.print_exc()
+        problems.append(f"{test.__name__}: {e}")
+        ImageGrab.grab().save(OUT / f"failed-{test.__name__}.png")
+        stop_programs()
+        for name in (SETUP.stem + ".tmp", SETUP.name, "setup.tmp"):
+            subprocess.run(["taskkill", "/F", "/IM", name], capture_output=True)
+shutil.rmtree(WORK, ignore_errors=True)
+for name in ("installer-light", "installer-dark", "upgrade"):
+    check((OUT / f"windows-{name}.png").exists(), f"windows-{name}.png is there")
 if problems:
     print("PROBLEMS:\n  " + "\n  ".join(problems))
     sys.exit(1)
