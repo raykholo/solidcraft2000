@@ -15,7 +15,7 @@ Const MAX_PROFILES = 64
 
 Type TProfile
     Kind As Long
-    X As Double                 ' rectangle: lower-left corner; circle: centre (world)
+    X As Double                 ' rectangle: lower-left corner; circle: center (world)
     Y As Double
     W As Double                 ' rectangle size, or circle radius in W
     H As Double
@@ -647,31 +647,31 @@ Sub ImportEdgeFinish(ByRef d As TDesign, ByVal f As Long, ByVal bChamfer As Bool
     End If
 End Sub
 
-' Reads the design at sPath into d. Returns False (after saying why) if it can't.
+' Reads the design at sPath into d. Returns False if it can't; LastFileError says why.
 Function ImportSolidCraft(ByRef sPath As String, ByRef d As TDesign) As Boolean
     Dim As String txt
     Dim As Long n, root, feats, k, f
     n = ZipReadEntry(sPath, "document.json", txt)
     If Len(ZipErr) Then
-        MsgBox "Can't read '" & sPath & "' as a SolidCraft design." & Chr(10) & Chr(10) & ZipErr, MB_EXCLAMATION
+        LastFileError = "This file can't be read as a SolidCraft design:" & Chr(10) & sPath & Chr(10) & Chr(10) & ZipErr
         Return False
     End If
     If n < 0 Then                         ' not a ZIP: a plain JSON design
         Dim As Long fh = FreeFile
-        If Open(sPath For Binary Access Read As #fh) <> 0 Then MsgBox "File not found: " & sPath, MB_EXCLAMATION: Return False
+        If Open(sPath For Binary Access Read As #fh) <> 0 Then LastFileError = "This file can't be read:" & Chr(10) & sPath: Return False
         txt = String(LOF(fh), 0)
         Get #fh, , txt
         Close #fh
     End If
     root = JsonParse(txt)
     If Len(JsonErr) Then
-        MsgBox "Can't read '" & sPath & "' as a SolidCraft design." & Chr(10) & Chr(10) & JsonErr, MB_EXCLAMATION
+        LastFileError = "This file can't be read as a SolidCraft design:" & Chr(10) & sPath & Chr(10) & Chr(10) & JsonErr
         Return False
     End If
     Dim As String sFormat = JStr(JGet(root, "format"))
     feats = JGet(root, "features")
     If JKind(feats) <> JS_ARR Or (Left(sFormat, 11) <> "solidcraft/" And Left(sFormat, 11) <> "solvecraft/") Then
-        MsgBox "'" & sPath & "' isn't a SolidCraft design that SolidCraft 2000 can read.", MB_EXCLAMATION
+        LastFileError = "This isn't a SolidCraft design that SolidCraft 2000 can read:" & Chr(10) & sPath
         Return False
     End If
     NewDesign d, Left(JStr(JGet(root, "name")), 64)

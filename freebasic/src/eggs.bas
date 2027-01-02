@@ -1,4 +1,4 @@
-' eggs.bas - Turbo's authentic 1999 behaviour, and the other things in here.
+' eggs.bas - Turbo's authentic 1999 behavior, and the other things in here.
 ' Every one of them is only drawn on screen: nothing touches system files,
 ' the clock or a disk drive, and no design is ever lost.
 
@@ -315,7 +315,7 @@ Sub CreditsDraw(ByVal dp As Any Ptr)
         "GEOMETRY KERNEL", "KERNEL.BAS (ALL OF IT)", "", _
         "CONSTRAINT SOLVER", "THE VARIANT SQUAD", "", _
         "CHIEF REGENERATE CLICKER", "PRESS F5 THREE TIMES", "", _
-        "ICONS", "16 COLOURS, 20 UNDOS", "", _
+        "ICONS", "16 COLORS, 20 UNDOS", "", _
         "FILE FORMAT", "PUT #1, , DESIGN", "", _
         "STABILITY", "EVERY FIFTEEN MINUTES OR SO", "", _
         "SPECIAL THANKS", "BRETT19, FOR THE BLUE SCREEN", "", _
@@ -423,7 +423,7 @@ Dim Shared SplashMsg As String
 Declare Sub DrawStarburst(ByVal cx As Long, ByVal cy As Long, ByVal r As Long, ByRef s1 As String, ByRef s2 As String)
 Declare Sub DrawY2KBadge(ByVal cx As Long, ByVal cy As Long, ByVal r As Long)
 
-' The 2000 look: a grey-teal band across the top, the warm grey below, the
+' The 2000 look: a gray-teal band across the top, the warm gray below, the
 ' box art's starburst, a Y2K sticker, and a little bar that slides along
 ' while it loads.
 Dim Shared SplashBarPos As Long
@@ -443,7 +443,7 @@ Sub DrawSplash()
     Text x + 18, y + 130, "Professional Edition", &hFF003840, True
     Text x + 18, y + 148, "Built on 98 technology", &hFF404040
     Text x + 18, y + 197, SplashMsg, &hFF000000
-    Text x + 18, y + 236, "Version 1.2.0  Build 2000.0214", &hFF404040
+    Text x + 18, y + 236, "Version " & SC_VERSION & "  Build 2000.0214", &hFF404040
     Text x + 18, y + 252, "Copyright (C) 1998-2000 SolidCraft Software. Made with Line and Circle.", &hFF404040
     DrawY2KBadge x + 392, y + 196, 32
     Text x + 272, y + 266, "* tested until 19 January 2038", &hFF606060
@@ -454,13 +454,18 @@ Dim Shared SplashShot As String          ' --splash-shot <file>: keep the last s
 
 Sub SplashProgress(ByRef msg As String)
     SplashMsg = msg
+    If XwActive Then XwTick
     ScreenLock
     SurfFromScreen S
     Fill 0, 0, ScrW, ScrH, &hFF008080        ' the desktop, teal
     DrawSplash
     If Len(SplashShot) Then BSave SplashShot, 0
     ScreenUnlock
-    If Not HeadlessMode Then Sleep 350, 1
+    If XwActive Then
+        XwWait 350
+    ElseIf Not HeadlessMode Then
+        Sleep 350, 1
+    End If
 End Sub
 
 ' ---- Publish to Web: a home page, a hit counter, an animated GIF ----
@@ -499,7 +504,7 @@ Sub GifBegin(ByVal w As Long, ByVal h As Long, ByVal bLoop As Boolean)
     Dim i As Long
     gifData = "GIF89a"
     GPutWord w: GPutWord h
-    GPutByte &hF3: GPutByte 0: GPutByte 0      ' 16-colour global table
+    GPutByte &hF3: GPutByte 0: GPutByte 0      ' 16-color global table
     For i = 0 To 15
         GPutByte (QB(i) Shr 16) And 255: GPutByte (QB(i) Shr 8) And 255: GPutByte QB(i) And 255
     Next
@@ -535,12 +540,7 @@ End Sub
 
 Function GifSave(ByRef sPath As String) As Boolean
     GPutByte &h3B
-    If Len(Dir(sPath)) Then Kill sPath
-    Dim As Long fh = FreeFile
-    If Open(sPath For Binary Access Write As #fh) <> 0 Then Return False
-    Put #fh, , gifData
-    Close #fh
-    Return True
+    Return WriteWhole(sPath, gifData)
 End Function
 
 Function NearestQB(ByVal c As ULong) As Long
@@ -580,15 +580,20 @@ Function MakeFileName(ByRef s As String) As String
     Return r
 End Function
 
-Sub PublishPart(ByVal p As Long)
+' True when there's nothing more to do: published, or given up.
+Function TryPublish(ByVal p As Long) As Boolean
     Dim As Long slot = Parts(p).slot, i, x, y
-    Dim As String sHtml = FileDialog(True, MakeFileName(Docs(slot).Title) & ".htm", "Web Pages (*.htm)|*.htm", "htm")
-    If Len(sHtml) = 0 Then Exit Sub
+    Dim As String pg
+    Dim As String sHtml
+    Dim As Boolean ok
+    sHtml = FileDialog(True, MakeFileName(Docs(slot).Title) & ".htm", "Web Pages (*.htm)|*.htm", "htm")
+    If Len(sHtml) = 0 Then Return True
+    pg = ""
     Dim As String sDir = Left(sHtml, InStrRev(sHtml, "/")), sBase = FileTitle(sHtml)
     Busy = True
     SetStatus "Rendering " & sBase & ".gif..."
     RenderFrame
-    ' the view as it is now, squeezed into the 16 colours
+    ' the view as it is now, squeezed into the 16 colors
     Dim As Long w, h, bypp, pitch
     Dim As Any Ptr pxp
     ImageInfo Parts(p).viewImg, w, h, bypp, pitch, pxp
@@ -599,7 +604,7 @@ Sub PublishPart(ByVal p As Long)
     Next
     GifBegin w, h, False
     GifFrame px, w, h, 0, -1
-    GifSave sDir & sBase & ".gif"
+    ok = GifSave(sDir & sBase & ".gif")
     ' the road sign, two frames at 3x, blinking twice a second
     GifBegin 48, 48, True
     Dim As String keys(1) = {"Construction", "Construction2"}
@@ -614,43 +619,50 @@ Sub PublishPart(ByVal p As Long)
         Next
         GifFrame fr, 48, 48, 50, 13          ' magenta is see-through
     Next
-    GifSave sDir & "construction.gif"
+    If ok Then ok = GifSave(sDir & "construction.gif")
     ' the page
     Dim As String sTitle = HtmlText(Docs(slot).Title), hits = Right("000000" & (427 + Int(Rnd * 9000)), 6)
-    Dim As Long fh = FreeFile
-    If Open(sHtml For Output As #fh) <> 0 Then Busy = False: MsgBox "Could not write " & sHtml, MB_CRITICAL: Exit Sub
-    Print #fh, "<HTML>"
-    Print #fh, "<HEAD><TITLE>" & sTitle & " - My SolidCraft 2000 Part!!!</TITLE></HEAD>"
-    Print #fh, "<BODY BGCOLOR=""#000080"" TEXT=""#FFFF00"" LINK=""#00FFFF"" VLINK=""#FF00FF"">"
-    Print #fh, "<CENTER>"
-    Print #fh, "<MARQUEE BEHAVIOR=""alternate""><FONT FACE=""Comic Sans MS"" SIZE=""6""><B>Welcome to " & sTitle & "!!!</B></FONT></MARQUEE>"
-    Print #fh, "<P><IMG SRC=""construction.gif"" WIDTH=""48"" HEIGHT=""48""> <FONT SIZE=""5""><B>This page is under construction!</B></FONT> <IMG SRC=""construction.gif"" WIDTH=""48"" HEIGHT=""48""></P>"
-    Print #fh, "<HR WIDTH=""80%"">"
-    Print #fh, "<P><IMG SRC=""" & sBase & ".gif"" BORDER=""4"" ALT=""" & sTitle & """></P>"
-    Print #fh, "<TABLE BORDER=""3"" CELLPADDING=""4"" BGCOLOR=""#C0C0C0"">"
-    Print #fh, "<TR><TH><FONT COLOR=""#000000"">#</FONT></TH><TH><FONT COLOR=""#000000"">Feature</FONT></TH><TH><FONT COLOR=""#000000"">What it is</FONT></TH></TR>"
+    pg &= "<HTML>" & Chr(10)
+    pg &= "<HEAD><TITLE>" & sTitle & " - My SolidCraft 2000 Part!!!</TITLE></HEAD>" & Chr(10)
+    pg &= "<BODY BGCOLOR=""#000080"" TEXT=""#FFFF00"" LINK=""#00FFFF"" VLINK=""#FF00FF"">" & Chr(10)
+    pg &= "<CENTER>" & Chr(10)
+    pg &= "<MARQUEE BEHAVIOR=""alternate""><FONT FACE=""Comic Sans MS"" SIZE=""6""><B>Welcome to " & sTitle & "!!!</B></FONT></MARQUEE>" & Chr(10)
+    pg &= "<P><IMG SRC=""construction.gif"" WIDTH=""48"" HEIGHT=""48""> <FONT SIZE=""5""><B>This page is under construction!</B></FONT> <IMG SRC=""construction.gif"" WIDTH=""48"" HEIGHT=""48""></P>" & Chr(10)
+    pg &= "<HR WIDTH=""80%"">" & Chr(10)
+    pg &= "<P><IMG SRC=""" & sBase & ".gif"" BORDER=""4"" ALT=""" & sTitle & """></P>" & Chr(10)
+    pg &= "<TABLE BORDER=""3"" CELLPADDING=""4"" BGCOLOR=""#C0C0C0"">" & Chr(10)
+    pg &= "<TR><TH><FONT COLOR=""#000000"">#</FONT></TH><TH><FONT COLOR=""#000000"">Feature</FONT></TH><TH><FONT COLOR=""#000000"">What it is</FONT></TH></TR>" & Chr(10)
     For i = 1 To Docs(slot).Count
-        Print #fh, "<TR><TD><FONT COLOR=""#000000"">" & i & "</FONT></TD><TD><FONT COLOR=""#000000"">" & _
+        pg &= "<TR><TD><FONT COLOR=""#000000"">" & i & "</FONT></TD><TD><FONT COLOR=""#000000"">" & _
             HtmlText(FeatureName(Docs(slot), i)) & "</FONT></TD><TD><FONT COLOR=""#000000"">" & _
-            HtmlText(Describe(Docs(slot), i)) & "</FONT></TD></TR>"
+            HtmlText(Describe(Docs(slot), i)) & "</FONT></TD></TR>" & Chr(10)
     Next
-    Print #fh, "</TABLE>"
-    Print #fh, "<P>You are visitor number"
-    Print #fh, "<TABLE BORDER=""1"" CELLPADDING=""2"" CELLSPACING=""0"" BGCOLOR=""#000000""><TR>"
+    pg &= "</TABLE>" & Chr(10)
+    pg &= "<P>You are visitor number" & Chr(10)
+    pg &= "<TABLE BORDER=""1"" CELLPADDING=""2"" CELLSPACING=""0"" BGCOLOR=""#000000""><TR>" & Chr(10)
     For i = 1 To Len(hits)
-        Print #fh, "<TD><FONT FACE=""Courier New"" COLOR=""#00FF00"" SIZE=""5""><B>" & Mid(hits, i, 1) & "</B></FONT></TD>"
+        pg &= "<TD><FONT FACE=""Courier New"" COLOR=""#00FF00"" SIZE=""5""><B>" & Mid(hits, i, 1) & "</B></FONT></TD>" & Chr(10)
     Next
-    Print #fh, "</TR></TABLE></P>"
-    Print #fh, "<P><A HREF=""#"">Sign my guestbook!</A> | <A HREF=""#"">View my guestbook!</A> | <A HREF=""#"">Next site in the CAD Web Ring &gt;&gt;</A></P>"
-    Print #fh, "<HR WIDTH=""80%"">"
-    Print #fh, "<FONT SIZE=""2"">Best viewed in Netscape at 800x600. Made with SolidCraft 2000 Version 1.2.0.<BR>"
-    Print #fh, "Last updated " & Format(ClockNow(), "mmmm d, yyyy") & ".</FONT>"
-    Print #fh, "</CENTER>"
-    Print #fh, "</BODY>"
-    Print #fh, "</HTML>"
-    Close #fh
+    pg &= "</TR></TABLE></P>" & Chr(10)
+    pg &= "<P><A HREF=""#"">Sign my guestbook!</A> | <A HREF=""#"">View my guestbook!</A> | <A HREF=""#"">Next site in the CAD Web Ring &gt;&gt;</A></P>" & Chr(10)
+    pg &= "<HR WIDTH=""80%"">" & Chr(10)
+    pg &= "<FONT SIZE=""2"">Best viewed in Netscape at 800x600. Made with SolidCraft 2000 Version " & SC_VERSION & ".<BR>" & Chr(10)
+    pg &= "Last updated " & Format(ClockNow(), "mmmm d, yyyy") & ".</FONT>" & Chr(10)
+    pg &= "</CENTER>" & Chr(10)
+    pg &= "</BODY>" & Chr(10)
+    pg &= "</HTML>" & Chr(10)
+    If ok Then ok = WriteWhole(sHtml, pg)
     Busy = False
+    If Not ok Then
+        Return Not AskOtherFolder("The page was not published.")
+    End If
     SetStatus "Published " & sHtml
     MsgBox "Your part is on the World Wide Web!*" & Chr(10) & Chr(10) & sHtml & Chr(10) & Chr(10) & _
         "* On your hard disk. Upload it with your FTP program.", MB_INFO, "Publish to Web"
+    Return True
+End Function
+
+Sub PublishPart(ByVal p As Long)
+    Do Until TryPublish(p)
+    Loop
 End Sub

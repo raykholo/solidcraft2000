@@ -1,0 +1,36 @@
+.TH SOLIDCRAFT2000 1 "" "SolidCraft 2000 @VERSION@"
+.SH NAME
+solidcraft2000 \- parametric CAD, the way it was done in 2000
+.SH SYNOPSIS
+.B solidcraft2000
+[\fIoptions\fR] [\fIpart\fR ...]
+.SH DESCRIPTION
+Opens the parts given (.sc2, .sc98, or .solidcraft), or an empty one.
+SolidCraft 2000 is a parody. It is not affiliated with SolidCraft.
+.SH OPTIONS
+.TP
+.B \-\-stable
+No blue screen in this run.
+.TP
+.B \-\-crashtest
+The first blue screen after ten seconds.
+.TP
+.B \-\-upgrade
+Start the Upgrade Wizard.
+.TP
+.B \-\-fullscreen
+Use the whole screen.
+.TP
+.B \-\-size \fIwidth\fBx\fIheight
+Open the window at this size.
+.TP
+.B \-\-version
+Print the version.
+.SH ENVIRONMENT
+.TP
+.B SC2000_SCALE
+How big to draw: 1, 1.25, 1.5, and so on. Without it, the desktop's own setting counts.
+.SH FILES
+.TP
+.I $XDG_CONFIG_HOME/SolidCraft2000/settings.ini
+The window's place and the other settings (usually under ~/.config).

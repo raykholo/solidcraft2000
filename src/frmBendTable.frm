@@ -151,7 +151,7 @@ End Sub
 Private Function MaterialName(ByVal m As Integer) As String
     Select Case m
     Case 0: MaterialName = "Mild steel"
-    Case 1: MaterialName = "Aluminium 5052"
+    Case 1: MaterialName = "Aluminum 5052"
     Case 2: MaterialName = "Stainless steel 304"
     Case 3: MaterialName = "Copper"
     Case Else: MaterialName = "Cereal box (for prototypes)"

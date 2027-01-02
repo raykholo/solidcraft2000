@@ -274,7 +274,7 @@ Dim Shared BtOk As Boolean
 Function MaterialName(ByVal m As Long) As String
     Select Case m
     Case 0: Return "Mild steel"
-    Case 1: Return "Aluminium 5052"
+    Case 1: Return "Aluminum 5052"
     Case 2: Return "Stainless steel 304"
     Case 3: Return "Copper"
     End Select
@@ -462,7 +462,7 @@ End Function
 ' undo list and the open dialogs are all exactly as they were.
 '
 ' Help, Install Stability Pack turns it off, and is remembered (one setting,
-' in ~/.config/solidcraft2000, where the Windows version uses the registry).
+' in ~/.config/SolidCraft2000, where the Windows version uses the registry).
 ' It's off under the remote control and with --stable, so nothing driving the
 ' program or testing it gets a surprise.
 
@@ -470,29 +470,39 @@ Dim Shared StabSeconds As Double       ' seconds since the last crash (or since 
 Dim Shared StabDue As Double           ' when the next one is due
 Dim Shared StabOff As Boolean          ' --stable or --remote
 Dim Shared StabLast As Double
+Dim Shared StabForget As Boolean       ' the setting was changed: read it again
 
-Function StabilityFile() As String
-    Return JoinPath(JoinPath(JoinPath(HomeDir(), ".config"), "solidcraft2000"), "stability-pack")
+' Up to version 1.2 the setting was a file of its own, in another folder. A
+' Stability Pack installed then is still installed.
+Function OldStabilityFile() As String
+    Return JoinPath(HomeDir(), ".config/solidcraft2000/stability-pack")
 End Function
 
 Function StabilityPackInstalled() As Boolean
-    Dim As Long fh = FreeFile
-    Dim As String l
-    If Open(StabilityFile() For Input As #fh) <> 0 Then Return False
-    Line Input #fh, l
-    Close #fh
-    Return Trim(l) = "1"
+    Static As Double asked = -100
+    Static As Boolean isIn
+    ' the menu asks on every redraw: the disk once a second is plenty
+    If StabForget Or Abs(Timer - asked) > 1 Then
+        Dim As String v = SettingGet("stability-pack"), l
+        If Len(v) = 0 Then
+            Dim As Long fh = FreeFile
+            If Open(OldStabilityFile() For Input As #fh) = 0 Then
+                If Not EOF(fh) Then Line Input #fh, l
+                Close #fh
+                v = Trim(l)
+            End If
+        End If
+        isIn = (v = "1"): asked = Timer: StabForget = False
+    End If
+    Return isIn
 End Function
 
-Sub SetStabilityPack(ByVal bOn As Boolean)
-    Dim As Long fh = FreeFile
-    MkDir JoinPath(HomeDir(), ".config")
-    MkDir JoinPath(JoinPath(HomeDir(), ".config"), "solidcraft2000")
-    If Open(StabilityFile() For Output As #fh) = 0 Then
-        Print #fh, IIf(bOn, "1", "0")
-        Close #fh
-    End If
-End Sub
+Function SetStabilityPack(ByVal bOn As Boolean) As Boolean
+    StabForget = True
+    If SettingPut("stability-pack", IIf(bOn, "1", "0")) Then Return True
+    MsgBox "The setting was not saved, so nothing has changed." & Chr(10) & Chr(10) & LastFileError, MB_EXCLAMATION, "Stability Pack"
+    Return False
+End Function
 
 Sub NextCrash()
     StabSeconds = 0
@@ -543,14 +553,14 @@ Sub StabilityPackCommand()
         If MsgBox("Uninstall the Stability Pack?" & Chr(10) & Chr(10) & _
             "SolidCraft 2000 will go back to crashing every 15 minutes or so, as designed.", _
             MB_QUESTION Or MB_YESNO, "Stability Pack") = IDNO Then Exit Sub
-        SetStabilityPack False
+        If Not SetStabilityPack(False) Then Exit Sub
         NextCrash
         MsgBox "The Stability Pack has been uninstalled.", MB_INFO, "Stability Pack"
     Else
         If MsgBox("The Stability Pack stops SolidCraft 2000 crashing every 15 minutes or so." & Chr(10) & Chr(10) & _
             "(The crashes never hurt your parts. They're only a blue picture.)" & Chr(10) & Chr(10) & _
             "Install the Stability Pack?", MB_QUESTION Or MB_YESNO, "Stability Pack") = IDNO Then Exit Sub
-        SetStabilityPack True
+        If Not SetStabilityPack(True) Then Exit Sub
         MsgBox "The Stability Pack has been installed." & Chr(10) & Chr(10) & _
             "SolidCraft 2000 will no longer crash on schedule.", MB_INFO, "Stability Pack"
     End If

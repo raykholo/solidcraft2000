@@ -4,14 +4,25 @@
 Const APP_NAME = "SolidCraft 2000"
 Const APP_EDITION = "Professional Edition"
 Const APP_BUILD = "Build 2000.0214"
-Const APP_VERSION = "Version 1.2.0"
+Const APP_VERSION = "Version " & SC_VERSION
 Const PART_EXT = "sc2"
 
-Dim Shared FullScreenMode As Boolean
 Dim Shared TitleH As Long          ' our own title bar, full screen only
 Const MENU_H = 19
 Const TOOL_H = 29
 Const STATUS_H = 22
+
+' ---- where to start (start.bas) ----
+
+Dim Shared StartGone As Boolean            ' "New part" was chosen: the empty part is the answer
+Dim Shared StartSel As Long = -1           ' the button the keyboard is on
+Dim Shared StartHot As Long = -1           ' the one the mouse is on, and
+Dim Shared StartDown As Long = -1          ' the one it's holding down
+Declare Sub DrawStartPanel()
+Declare Function Untouched(ByVal p As Long) As Boolean
+Declare Function StartKey(ByRef ev As UIEvent) As Boolean
+Declare Function StartButtonAt(ByVal mx As Long, ByVal my As Long) As Long
+Declare Sub StartPress(ByVal k As Long)
 
 ' ---- menus ----
 
@@ -82,6 +93,7 @@ Sub BuildMenus()
     AddMenuItem 7, "&Contents", "Help", "F1"
     AddMenuItem 7, "&Upgrade from SolidCraft 98...", "Upgrade"
     AddMenuItem 7, "Install &Stability Pack...", "StabilityPack"
+    AddMenuItem 7, "SolidCraft Up&date...", "Update"
     AddMenuItem 7, "-"
     AddMenuItem 7, "&About SolidCraft 2000...", "About"
 End Sub
@@ -461,12 +473,13 @@ Sub AppRender()
     DrawTitleBar
     DrawMenuBar
     DrawToolbar
-    ' the MDI area: dark grey, with the parts on it
+    ' the MDI area: dark gray, with the parts on it
     Fill 0, MdiY, ScrW, MdiH, C_APPWORK
     ClipTo 0, MdiY, ScrW, MdiH
     For i = 0 To ZCount - 1
         DrawPartWindow ZOrder(i), i = ZCount - 1
     Next
+    DrawStartPanel
     NoClip
     DrawCal
     DrawStatusBar
@@ -508,7 +521,7 @@ Sub SetTurbo(ByVal bOn As Boolean)
     Turbo = bOn
     If Not Turbo Then Y2KHappened = False
     RefreshAllParts
-    If Turbo Then SetStatus "Turbo on: 33 MHz. Authentic 1999 behaviour enabled." Else SetStatus "Turbo off: 66 MHz. Everything works again."
+    If Turbo Then SetStatus "Turbo on: 33 MHz. Authentic 1999 behavior enabled." Else SetStatus "Turbo off: 66 MHz. Everything works again."
 End Sub
 
 ' ---- the fatal exception (Turbo, divide by zero; and, every 15 minutes or so, on schedule) ----
@@ -733,6 +746,8 @@ Sub AboutDraw(ByVal dp As Any Ptr)
     TextAt ox + 124, oy + 12, APP_NAME, C_TEXT, True, 2
     HLine ox + 12, oy + 180, d->w - 30, C_SHADOW
     HLine ox + 12, oy + 181, d->w - 30, C_HILITE
+    HLine ox + 12, oy + 290, d->w - 30, C_SHADOW
+    HLine ox + 12, oy + 291, d->w - 30, C_HILITE
 End Sub
 
 Function AboutReadOut(ByVal dp As Any Ptr) As String
@@ -764,15 +779,18 @@ Sub ShowAbout()
     Dim d As TDlg
     Dim i As Long
     d.title = "About " & APP_NAME
-    d.w = 390: d.h = 260
+    d.w = 420: d.h = 372
     CenterDialog d
     AddCtl d, CT_LABEL, 124, 42, 250, 13, APP_VERSION & "  (" & APP_BUILD & ")"
     AddCtl d, CT_LABEL, 124, 64, 250, 70, APP_EDITION & Chr(10) & Chr(10) & "This product is licensed to:" & Chr(10) & _
         "    Machine Shop, Back Office PC" & Chr(10) & Chr(10)
     AddCtl d, CT_LABEL, 124, 132, 250, 26, "Physical memory available to Linux:" & Chr(10) & "    " & MemoryKB() & " KB"
     AddCtl d, CT_LABEL, 124, 160, 250, 13, "System stability:  Uptime: excellent"
-    AddCtl d, CT_LABEL, 12, 192, 270, 26, "Warning: this computer program is protected by a sense" & Chr(10) & "of humour."
-    i = AddCtl(d, CT_BUTTON, 290, 194, 75, 23, "OK", IDOK): d.c(i).isDefault = True: d.c(i).isCancel = True
+    AddCtl d, CT_LABEL, 12, 192, 390, 26, "MIT License. Copyright (c) 2026" & Chr(10) & "SolidCraft 2000 and SolidCraft 98 contributors"
+    AddCtl d, CT_LABEL, 12, 224, 390, 13, "SolidCraft 2000 is a parody. It is not affiliated with SolidCraft."
+    AddCtl d, CT_LABEL, 12, 243, 390, 39, FitLines("Your parts stay on this computer. Once a day SolidCraft 2000 asks GitHub for the newest version number, and sends nothing else.", 388)
+    AddCtl d, CT_LABEL, 12, 302, 290, 26, "Warning: this computer program is protected by a sense" & Chr(10) & "of humor."
+    i = AddCtl(d, CT_BUTTON, 326, 304, 75, 23, "OK", IDOK): d.c(i).isDefault = True: d.c(i).isCancel = True
     d.focus = i
     d.drawFn = @AboutDraw
     d.readOutFn = @AboutReadOut
@@ -785,6 +803,7 @@ End Sub
 ' ---- the commands: everything is a command ----
 
 Declare Sub CmdSave(ByVal bAs As Boolean)
+Declare Sub CmdUpdate()
 Declare Sub SM_Command(ByRef sCmd As String)
 Declare Sub ShowUpgrade()
 Declare Sub StabilityPackCommand()
@@ -803,58 +822,80 @@ Sub CmdNew()
     SetStatus "New part created."
 End Sub
 
-Sub OpenFile(ByRef sPath As String)
+Const OPEN_FILTER = "All SolidCraft files (*.sc2, *.sc98, *.solidcraft)|*.sc2;*.sc98;*.solidcraft|SolidCraft 2000 Parts (*.sc2)|*.sc2|SolidCraft 98 Parts (*.sc98)|*.sc98|SolidCraft Designs (*.solidcraft)|*.solidcraft"
+
+' Opens one file into a new window. False if it can't: LastFileError says why.
+Function OpenPath(ByRef sPath As String, ByVal isSample As Boolean) As Boolean
+    LastFileError = ReadTrouble(sPath)
+    If Len(LastFileError) Then Return False
     Dim As Long slot = NewDocSlot()
-    If slot = 0 Then MsgBox "Too many parts open. Close one first.", MB_EXCLAMATION: Exit Sub
+    If slot = 0 Then
+        LastFileError = "Too many parts are open. Close one first."
+        Return False
+    End If
     If IsSolidCraftDesign(sPath) Then
         ' a design from SolidCraft itself: rebuilt here, saved as a new .sc2
         Busy = True: RenderFrame
         Dim As Boolean ok = ImportSolidCraft(sPath, Docs(slot))
         Busy = False
-        If Not ok Then FreeDocSlot slot: Exit Sub
+        If Not ok Then FreeDocSlot slot: Return False
         DocPath(slot) = ""
     Else
         Dim As Long r = LoadDesign(Docs(slot), sPath)
         If r <> 0 And r <> 5 And r <> 6 Then
             FreeDocSlot slot
-            MsgBox LastFileError, IIf(r = 4, MB_CRITICAL, MB_EXCLAMATION)
-            Exit Sub
+            Return False
         End If
         If r = 5 Or r = 6 Then MsgBox LastFileError, MB_INFO
         DocPath(slot) = sPath
         Docs(slot).Title = FileTitle(sPath)
         ' an upgraded SolidCraft 98 part is saved as a new .sc2, never over the old file
-        If LCase(Right(sPath, 5)) = ".sc98" Then DocPath(slot) = ""
+        If LCase(Right(sPath, 5)) = ".sc98" Or isSample Then DocPath(slot) = ""
     End If
+    ' the empty part the program started with makes way
+    If ZCount = 1 AndAlso Untouched(ZOrder(0)) Then ClosePartWindow ZOrder(0)
     Dim As Long p = OpenPart(slot)
     PartZoomFit p
     SetStatus "Opened " & sPath
-End Sub
+    Return True
+End Function
+
+' Opens sPath. If it can't: the reason, with a button to choose another. True if a part opened.
+Function OpenFile(ByVal sPath As String, ByVal isSample As Boolean = False) As Boolean
+    Do Until OpenPath(sPath, isSample)
+        If Ask2("""" & FileNameOf(sPath) & """ was not opened." & Chr(10) & Chr(10) & LastFileError, MB_EXCLAMATION, APP_NAME, "Choose another &file...", "Cancel") <> 1 Then Return False
+        sPath = FileDialog(False, "", OPEN_FILTER, PART_EXT)
+        If Len(sPath) = 0 Then Return False
+        isSample = False
+    Loop
+    Return True
+End Function
 
 Sub CmdOpen()
-    Dim As String sPath = FileDialog(False, "", _
-        "All SolidCraft files (*.sc2, *.sc98, *.solidcraft)|*.sc2;*.sc98;*.solidcraft|SolidCraft 2000 Parts (*.sc2)|*.sc2|SolidCraft 98 Parts (*.sc98)|*.sc98|SolidCraft Designs (*.solidcraft)|*.solidcraft", PART_EXT)
-    If Len(sPath) = 0 Then Exit Sub
-    OpenFile sPath
+    Dim As String sPath = FileDialog(False, "", OPEN_FILTER, PART_EXT)
+    If Len(sPath) Then OpenFile sPath
 End Sub
 
 Sub CmdSave(ByVal bAs As Boolean)
     Dim As Long p = NeedPart()
     If p = 0 Then Exit Sub
     Dim As Long slot = Parts(p).slot
-    Dim As String sPath = DocPath(slot)
-    If bAs Or Len(sPath) = 0 Then
-        sPath = FileDialog(True, Docs(slot).Title, "SolidCraft 2000 Parts (*.sc2)|*.sc2", PART_EXT)
-        If Len(sPath) = 0 Then Exit Sub
-    End If
-    If SaveDesign(Docs(slot), sPath) Then
-        DocPath(slot) = sPath
-        Docs(slot).Title = FileTitle(sPath)
-        DocDirty(slot) = False
-        SetStatus "Saved " & sPath & " (" & FileLen(sPath) & " bytes)"
-    Else
-        MsgBox "Run-time error '75':" & Chr(10) & Chr(10) & LastFileError, MB_CRITICAL
-    End If
+    Dim As String sPath = DocPath(slot), sName = Docs(slot).Title
+    If Len(sPath) = 0 Then sName = FreeName(sName, PART_EXT)
+    If bAs Then sPath = ""
+    Do
+        If Len(sPath) = 0 Then
+            sPath = FileDialog(True, sName, "SolidCraft 2000 Parts (*.sc2)|*.sc2", PART_EXT)
+            If Len(sPath) = 0 Then Exit Sub
+        End If
+        If SaveDesign(Docs(slot), sPath) Then Exit Do
+        If Not AskOtherFolder("""" & FileNameOf(sPath) & """ was not saved.") Then Exit Sub
+        sName = FileTitle(sPath): sPath = ""
+    Loop
+    DocPath(slot) = sPath
+    Docs(slot).Title = FileTitle(sPath)
+    DocDirty(slot) = False
+    SetStatus "Saved " & sPath & " (" & FileLen(sPath) & " bytes)"
 End Sub
 
 ' Saving to drive A:. There isn't one, so the part goes to the hard disk
@@ -870,8 +911,8 @@ Sub CmdFloppy()
     End If
     Dim As String sReal = DocPath(slot)
     If Len(sReal) = 0 Then
-        Dim As String sDir = JoinPath(HomeDir(), "Documents")
-        If Not IsDir(sDir) Then sDir = HomeDir()
+        Dim As String sDir = DocsDir()
+        EnsureDir sDir
         sReal = JoinPath(sDir, Docs(slot).Title & "." & PART_EXT)
         Dim As Long n = 1
         Do While IsFile(sReal)
@@ -879,7 +920,10 @@ Sub CmdFloppy()
             sReal = JoinPath(sDir, Docs(slot).Title & " (" & n & ")." & PART_EXT)
         Loop
     End If
-    If Not SaveDesign(Docs(slot), sReal) Then MsgBox "Run-time error '75':" & Chr(10) & Chr(10) & LastFileError, MB_CRITICAL: Exit Sub
+    If Not SaveDesign(Docs(slot), sReal) Then
+        If AskOtherFolder("""" & FileNameOf(sReal) & """ was not saved, so it didn't go to the floppy either.") Then CmdSave True
+        Exit Sub
+    End If
     DocPath(slot) = sReal: Docs(slot).Title = FileTitle(sReal): DocDirty(slot) = False
     Dim As Double nBytes = FileLen(sReal) + PREVIEW_BYTES
     If RunFloppy(FileTitle(sReal) & "." & PART_EXT, nBytes) Then
@@ -887,7 +931,7 @@ Sub CmdFloppy()
             "Turbo saves include an uncompressed preview bitmap, for speed." & Chr(10) & _
             "(This PC has no drive A:, so the part itself is safe in" & Chr(10) & sReal & ")", MB_INFO
     Else
-        MsgBox "Copy cancelled. The part is safe in" & Chr(10) & sReal, MB_INFO
+        MsgBox "Copy canceled. The part is safe in" & Chr(10) & sReal, MB_INFO
     End If
     SetStatus "Saved " & sReal
 End Sub
@@ -902,13 +946,19 @@ Sub CmdExportStl()
         MsgBox "There is nothing solid to export." & Chr(10) & Chr(10) & "Sketches are flat. Extrude or revolve one first.", MB_EXCLAMATION
         Exit Sub
     End If
-    Dim As String sPath = FileDialog(True, Docs(slot).Title & ".stl", "Stereolithography (*.stl)|*.stl", "stl")
-    If Len(sPath) = 0 Then Exit Sub
-    Busy = True: SetStatus "Writing " & n & " triangles..."
-    RenderFrame
-    Dim As Boolean ok = WriteStl(t(), n, sPath, Docs(slot).Title)
-    Busy = False
-    If Not ok Then MsgBox "Could not write " & sPath, MB_CRITICAL: Exit Sub
+    Dim As String sPath, sName = Docs(slot).Title & ".stl"
+    Do
+        sPath = FileDialog(True, sName, "Stereolithography (*.stl)|*.stl", "stl")
+        If Len(sPath) = 0 Then Exit Sub
+        Busy = True: SetStatus "Writing " & n & " triangles..."
+        RenderFrame
+        Dim As Boolean ok = WriteStl(t(), n, sPath, Docs(slot).Title)
+        Busy = False
+        If ok Then Exit Do
+        SetStatus "Not exported."
+        sName = FileNameOf(sPath)
+        If Not AskOtherFolder("""" & sName & """ was not exported.") Then Exit Sub
+    Loop
     SetStatus "Exported " & sPath & " (" & n & " triangles)"
     If Len(sErr) Then
         MsgBox "Exported " & n & " triangles, but left out: " & sErr, MB_EXCLAMATION, "Export for Rapid Prototyping"
@@ -1023,7 +1073,7 @@ Function AskFeature(ByRef d As TDesign, ByVal i As Long, ByRef f As TFeature) As
         f.P3 = ParamValue(4): f.Ref = ParamValue(5): f.Z = ParamValue(6)
         f.Rsv(1) = IIf(f.Ref > 0, ParamValue(7), FACE_TOP)
     Case FK_SKETCH_CIRCLE
-        If Not AskParams(sTitle & "Sketch Circle", "Radius (mm)|Centre X (mm)|Centre Y (mm)|" & PlacePrompts(), _
+        If Not AskParams(sTitle & "Sketch Circle", "Radius (mm)|Center X (mm)|Center Y (mm)|" & PlacePrompts(), _
             Fmt0(f.P1) & "|" & Fmt0(f.X) & "|" & Fmt0(f.Y) & "|" & Fmt0(f.Ref) & "|" & Fmt0(f.Z) & "|" & SketchFace(f)) Then Return False
         If Not PlaceOk(d, i, ParamValue(3), ParamValue(5)) Then Return False
         If ParamValue(0) <= 0 Then MsgBox "The radius must be more than zero.", MB_EXCLAMATION: Return False
@@ -1118,7 +1168,7 @@ Function AskFeature(ByRef d As TDesign, ByVal i As Long, ByRef f As TFeature) As
         s = d.F(b.Ref)
         ' Service Pack 1: Count, and the pattern's shape, in the same dialog
         If Not AskParams(sTitle & "Hole on top face of " & FeatureName(d, f.Ref), _
-            "Diameter (mm)|Depth (mm, 0 = through all)|Centre X (mm)|Centre Y (mm)|" & _
+            "Diameter (mm)|Depth (mm, 0 = through all)|Center X (mm)|Center Y (mm)|" & _
             "Count (1 = one hole)|Bolt circle dia. (0 = a row)|Row spacing (mm)|Angle (degrees)", _
             Fmt0(f.P1) & "|" & Fmt0(f.P2) & "|" & Fmt0(f.X) & "|" & Fmt0(f.Y) & "|" & _
             HoleCount(f) & "|" & Fmt0(f.Rsv(1)) & "|" & Fmt0(f.Rsv(2)) & "|" & Fmt0(f.Rsv(3))) Then Return False
@@ -1430,6 +1480,7 @@ Sub RunCommand(ByRef sCmd As String)
     Case "About": ShowAbout
     Case "Upgrade": ShowUpgrade
     Case "StabilityPack": StabilityPackCommand
+    Case "Update": CmdUpdate
     Case Else
         If Left(sCmd, 6) = "Window" Then
             Dim As Long p = Val(Mid(sCmd, 7))
@@ -1525,6 +1576,7 @@ Sub AppKey(ByRef ev As UIEvent)
     If OpenMenu >= 0 Then MenuKey ev: Exit Sub
     Dim As Long p = ActivePart()
     If p AndAlso KonamiKey(ev.key) Then KonamiSpin p: Exit Sub
+    If StartKey(ev) Then Exit Sub
     If ev.alt Then
         Dim i As Long
         For i = 0 To NMENUS - 1
@@ -1593,6 +1645,8 @@ Sub AppEvent(ByRef ev As UIEvent)
         If i >= 0 Then OpenMenu = i: HotItem = -1: Exit Sub
         i = ButtonAt(ev.x, ev.y)
         If i >= 0 Then DownButton = i: HotButton = i: Exit Sub
+        StartDown = StartButtonAt(ev.x, ev.y): StartHot = StartDown
+        If StartDown >= 0 Then Exit Sub
         If ev.y >= MdiY And ev.y < MdiY + MdiH Then
             Dim As Long p = PartHit(ev.x, ev.y)
             If p Then
@@ -1611,6 +1665,7 @@ Sub AppEvent(ByRef ev As UIEvent)
             Exit Sub
         End If
         If CapturePart Then PartMouseMove CapturePart, ev: Exit Sub
+        If StartDown >= 0 Then StartHot = StartButtonAt(ev.x, ev.y): NeedRedraw = True: Exit Sub
         i = ButtonAt(ev.x, ev.y)
         If i <> HotButton Then
             NeedRedraw = True
@@ -1622,6 +1677,12 @@ Sub AppEvent(ByRef ev As UIEvent)
             Dim As Long p = CapturePart
             CapturePart = 0
             If Parts(p).inUse Then PartMouseUp p, ev
+            Exit Sub
+        End If
+        If StartDown >= 0 Then
+            i = StartDown
+            StartDown = -1
+            If StartButtonAt(ev.x, ev.y) = i Then StartPress i
             Exit Sub
         End If
         If DownButton >= 0 Then
@@ -1641,10 +1702,13 @@ End Sub
 
 Declare Sub StabilityTick()
 Declare Sub StabilityStart()
+Declare Sub UpdTick()
+Declare Sub UpdStart()
 
 Sub AppTick()
     Dim As Long i
     StabilityTick
+    UpdTick
     For i = 0 To ZCount - 1
         PartRevealTick ZOrder(i)
     Next
@@ -1678,6 +1742,55 @@ Sub Layout()
     MdiW = ScrW: MdiH = ScrH - MdiY - STATUS_H
 End Sub
 
+' The window has a new size: everything in it follows. A part that filled the
+' old area fills the new one. It's seen from the same side and is as big as fits.
+Sub AppResized(ByVal oldW As Long, ByVal oldH As Long)
+    Dim As Long i, ow = MdiW, oh = MdiH, ox = MdiX, oy = MdiY, minN
+    Layout
+    For i = 1 To MAX_DOCS
+        If Parts(i).inUse Then
+            With Parts(i)
+                Dim As Long vw = .imgW, vh = .imgH
+                If .minimized Then
+                    If SavedRect(i, 0) = ox And SavedRect(i, 1) = oy And SavedRect(i, 2) = ow And SavedRect(i, 3) = oh Then
+                        SavedRect(i, 0) = MdiX: SavedRect(i, 1) = MdiY: SavedRect(i, 2) = MdiW: SavedRect(i, 3) = MdiH
+                    End If
+                    .x = MdiX + minN * 162: .y = MdiY + MdiH - (TITLE_H + 8): minN += 1
+                    Continue For
+                End If
+                If .x = ox And .y = oy And .w = ow And .h = oh Then
+                    .w = MdiW: .h = MdiH
+                Else
+                    If .x > MdiW - 60 Then .x = MdiW - 60
+                    If .y > MdiY + MdiH - 40 Then .y = MdiY + MdiH - 40
+                    If .y < MdiY Then .y = MdiY
+                End If
+                EnsureImages i
+                If vw <> .imgW Or vh <> .imgH Then
+                    Dim As Double k = Min2(.imgW / vw, .imgH / vh)
+                    .v.Zoom *= k: .v.PanX *= k: .v.PanY *= k
+                    PartRedraw i
+                End If
+            End With
+        End If
+    Next
+    For i = 0 To DlgTop
+        With *DlgStack(i)
+            If .noFrame And .w = oldW And .h = oldH Then
+                .w = ScrW: .h = ScrH                 ' the blue screen is still the whole screen
+            Else
+                .x += (ScrW - oldW) \ 2: .y += (ScrH - oldH) \ 2
+                If .x + .w > ScrW Then .x = ScrW - .w
+                If .y + .h > ScrH Then .y = ScrH - .h
+                If .x < 0 Then .x = 0
+                If .y < 0 Then .y = 0
+            End If
+        End With
+    Next
+    If MouseX > ScrW - 1 Then MouseX = ScrW - 1
+    If MouseY > ScrH - 1 Then MouseY = ScrH - 1
+End Sub
+
 ' --bench: how fast this machine draws, for a Pi 1. Prints to the terminal.
 Dim Shared BenchMode As Boolean
 Sub RunBench()
@@ -1702,19 +1815,22 @@ Sub RunBench()
 End Sub
 
 Sub Main()
-    Dim As String sScript, sOpen, a
+    Dim As String sScript, a, sOpen(0 To MAX_DOCS - 1)
+    Dim As Long nOpen
     Dim As Boolean StartUpgrade
-    Dim As Long i, w = 800, h = 600
+    Dim As Long i, w, h
     i = 1
     Do While Len(Command(i))
         a = Command(i)
         Select Case a
         Case "--script": i += 1: sScript = Command(i)
+        Case "--version": Print "SolidCraft 2000 " & SC_VERSION: End 0
         Case "--headless": HeadlessMode = True
         Case "--remote": RemoteMode = True
         Case "--fullscreen": FullScreenMode = True
         Case "--size"
             i += 1
+            XwKeepPlace = False
             w = Val(Command(i)): h = Val(Mid(Command(i), InStr(Command(i), "x") + 1))
         Case "--log"
             i += 1
@@ -1734,27 +1850,37 @@ Sub Main()
         Case "--upgrade", "/UPGRADE", "/upgrade"
             StartUpgrade = True
         Case Else
-            sOpen = a
+            If nOpen < MAX_DOCS Then sOpen(nOpen) = a: nOpen += 1
         End Select
         i += 1
     Loop
     If Len(sScript) Then LoadScript sScript
     If HeadlessMode Then
         ScreenControl FB.SET_DRIVER_NAME, "null"
-    ElseIf Len(Environ("DISPLAY")) = 0 And Len(Environ("WAYLAND_DISPLAY")) = 0 Then
+    ElseIf Len(Environ("DISPLAY")) Then
+        ' a desktop: our own window, and FreeBASIC draws off screen
+        If Not XwOpen(w, h, FullScreenMode) Then Print "SolidCraft 2000: can't open a window on the display " & Environ("DISPLAY") & ".": End 1
+        w = XwOurW(): h = XwOurH()
+        ScreenControl FB.SET_DRIVER_NAME, "null"
+    ElseIf Len(Environ("WAYLAND_DISPLAY")) Then
+        Print "SolidCraft 2000: this desktop has no X display (DISPLAY is empty). Install XWayland.": End 1
+    Else
         ' the Linux console (a Pi with no desktop): the whole screen is ours
         FullScreenMode = True
         Dim As Long dw, dh
         ScreenInfo dw, dh
         If dw >= 640 Then w = dw: h = dh
     End If
-    If ScreenRes(w, h, 32, 1, IIf(FullScreenMode And Not HeadlessMode, FB.GFX_FULLSCREEN, 0)) <> 0 Then
+    If w <= 0 Or h <= 0 Then w = 800: h = 600
+    If ScreenRes(w, h, 32, 1, IIf(FullScreenMode And Not HeadlessMode And Not XwActive, FB.GFX_FULLSCREEN, 0)) <> 0 Then
         If ScreenRes(800, 600, 32) <> 0 Then Print "SolidCraft 2000: can't open an 800 x 600 screen.": End 1
         w = 800: h = 600
     End If
     ScrW = w: ScrH = h
-    WindowTitle APP_NAME
-    SetMouse , , 0                    ' we draw our own pointer
+    If Not XwActive Then
+        WindowTitle APP_NAME
+        SetMouse , , 0                    ' we draw our own pointer
+    End If
     InitClock
     SplashProgress "Loading geometry kernel..."
     SplashProgress "Registering MSCOMCTL.OCX..."
@@ -1762,10 +1888,13 @@ Sub Main()
     BuildMenus
     BuildToolbar
     Layout
-    CmdNew
-    If Len(sOpen) Then OpenFile sOpen
     SetStatus "Ready"
-    StabilityStart
+    StabilityStart                    ' before anything can show a message: its clock has to be set
+    For i = 0 To nOpen - 1
+        OpenFile sOpen(i)
+    Next
+    If ZCount = 0 Then CmdNew: SetStatus "Ready"
+    UpdStart
     If StartUpgrade Then ShowUpgrade
     If BenchMode Then RunBench: Exit Sub
     Do
@@ -1773,5 +1902,6 @@ Sub Main()
         If QuitRequested Then Exit Do
         If HeadlessMode And Not RemoteMode And ScriptPos >= ScriptCount And EvHead = EvTail And Timer >= ScriptWaitUntil Then Exit Do
     Loop
+    XwClose
     If LogFile Then Close #LogFile
 End Sub
