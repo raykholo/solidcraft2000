@@ -274,7 +274,7 @@ Dim Shared BtOk As Boolean
 Function MaterialName(ByVal m As Long) As String
     Select Case m
     Case 0: Return "Mild steel"
-    Case 1: Return "Aluminium 5052"
+    Case 1: Return "Aluminum 5052"
     Case 2: Return "Stainless steel 304"
     Case 3: Return "Copper"
     End Select

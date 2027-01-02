@@ -145,6 +145,14 @@ if [ "$MODE" = all ]; then
   picture mac-icon
   enter
   quit
+  echo "== dialogs opened from the menus"
+  start
+  for entry in "SolidCraft Update..." "Upgrade from SolidCraft 98..."; do
+    menu Help "$entry"; sleep 2
+    check "$entry opens, and the program is still there" running
+    escape
+  done
+  quit
   echo "== a newer version"
   start SC2000_UPDATE_TEST=v1.10.0
   picture mac-update

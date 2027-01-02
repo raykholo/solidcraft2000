@@ -13,9 +13,12 @@ D=$OUT/$CPU
 mkdir -p "$D/units" "$D/core-units"
 cd "$ROOT/delphi"
 
+# The classic linker: the new one writes unwind tables that libunwind can't read
+# for this compiler's code. On Intel, AppKit reads them whenever a dialog opens, so
+# a dialog opened from a menu ended the program.
 compile() {   # log, then what to compile
   local log=$1; shift
-  if fpc -P"$CPU" -Tdarwin -MObjFPC -Scghi -O2 -WM$MINIMUM "-XR$SDK" -Fusrc -Fisrc \
+  if fpc -P"$CPU" -Tdarwin -MObjFPC -Scghi -O2 -WM$MINIMUM "-XR$SDK" -k-ld_classic -Fusrc -Fisrc \
       "-Fu$L/components/lazutils" "-Fi$L/components/lazutils" "$@" > "$log" 2>&1; then
     grep -i "^ld: warning" "$log" | sort -u | head -5 || true
   else
