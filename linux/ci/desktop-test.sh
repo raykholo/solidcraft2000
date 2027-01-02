@@ -115,7 +115,7 @@ key n                                      # the Welcome panel's New part
 key r Return; key Escape; key e Return
 key ctrl+s; sleep 0.5; pic save; key Return; sleep 0.8
 is "Save with every default" "ls $H/Documents/*.sc2"
-key alt+f a r; sleep 0.5; pic export; key Return; sleep 1.2; pic exported; key Return; sleep 0.5
+key alt+f r; sleep 0.5; pic export; key Return; sleep 1.2; pic exported; key Return; sleep 0.5
 is "Export with every default" "ls $H/Documents/*.stl"
 key ctrl+o; sleep 0.5; pic defaults-work; key Escape Escape
 quit

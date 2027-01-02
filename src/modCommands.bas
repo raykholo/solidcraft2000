@@ -511,7 +511,7 @@ End Sub
 ' The one dialog per kind of feature, for New and for Edit. i is the feature
 ' being edited (0 for a new one). Fills f and returns True on OK, if the
 ' numbers make sense.
-Private Function AskFeature(d As TDesign, ByVal i As Integer, f As TFeature) As Boolean
+Private Function TryFeature(d As TDesign, ByVal i As Integer, f As TFeature) As Boolean
     Dim sTitle As String, s As TFeature, b As TFeature, k As Integer, inset As TFeature
     Dim sWord As String, sWhole As String, sSides As String, sNow As String, mt As Integer, mb As Integer
     Dim g As TFeature, m As Integer, q As Integer, x1 As Double, y1 As Double, x2 As Double, y2 As Double
@@ -562,15 +562,15 @@ Private Function AskFeature(d As TDesign, ByVal i As Integer, f As TFeature) As 
         f.P1 = frmParams.Value(0)
 
     Case FK_REVOLVE
-        If Not frmParams.Ask(sTitle & "Revolve " & FeatureName(d, f.Ref) & " about Y", "Angle (degrees)", Fmt0(f.P1)) Then Exit Function
-        If frmParams.Value(0) = 0 Or Abs(frmParams.Value(0)) > 360 Then
-            MsgBox "The angle must be between 1 and 360 degrees.", vbExclamation, App.Title
-            Exit Function
-        End If
         s = d.Features(f.Ref)
         If Not OneSideOfY(s) Then
             MsgBox "The sketch crosses the Y axis, so revolving it would turn the part inside out." & vbCrLf & _
                 "Move the sketch so it's all on one side of X = 0.", vbExclamation, App.Title
+            Exit Function
+        End If
+        If Not frmParams.Ask(sTitle & "Revolve " & FeatureName(d, f.Ref) & " about Y", "Angle (degrees)", Fmt0(f.P1)) Then Exit Function
+        If frmParams.Value(0) = 0 Or Abs(frmParams.Value(0)) > 360 Then
+            MsgBox "The angle must be between 1 and 360 degrees.", vbExclamation, App.Title
             Exit Function
         End If
         f.P1 = frmParams.Value(0)
@@ -716,7 +716,16 @@ Private Function AskFeature(d As TDesign, ByVal i As Integer, f As TFeature) As 
         Next k
         f = g
     End Select
-    AskFeature = True
+    TryFeature = True
+End Function
+
+' The box for feature i. It comes back until its numbers are good or the
+' user gives up. It keeps what was typed.
+Private Function AskFeature(d As TDesign, ByVal i As Integer, f As TFeature) As Boolean
+    frmParams.StartOver
+    Do
+        If TryFeature(d, i, f) Then AskFeature = True: Exit Function
+    Loop While frmParams.Refused()
 End Function
 
 Private Function PlacePrompts() As String
@@ -808,6 +817,12 @@ End Sub
 
 Private Sub CmdHelp()
     MsgBox "Cannot find the file 'SOLIDCRAFT.HLP' (or one of its components)." & vbCrLf & vbCrLf & _
-        "Make sure the path and filename are correct and that all required libraries are available.", _
+        "Until it turns up, this is what it would have said:" & vbCrLf & vbCrLf & _
+        "1. File, New Part. Press R for a rectangle or C for a circle, and type its size." & vbCrLf & _
+        "2. Press E to make it solid. H drills a hole, L rounds the top edges, M bevels them." & vbCrLf & _
+        "3. Double-click a feature in the list to change its numbers. Ctrl+Z takes a step back." & vbCrLf & _
+        "4. Drag to turn the part, and use the wheel to zoom. S shades it." & vbCrLf & _
+        "5. File, Save keeps the part. File, Export makes the STL file for a 3D printer." & vbCrLf & vbCrLf & _
+        "Show all items, at the bottom of a menu, shows the rest of it.", _
         vbExclamation, "WinHelp"
 End Sub

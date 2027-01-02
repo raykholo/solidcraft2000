@@ -15,12 +15,15 @@ procedure RunCommand(const ACmd: string);
 { Double-click in the tree or the timeline: change a feature's numbers. }
 procedure EditFeature(p: TPartWindow; i: Integer);
 procedure SetTurbo(AOn: Boolean);
+{ A part to open as soon as nothing else is going on, and doing it. }
+procedure OpenLater(const APath: string);
+procedure OpenWaiting;
 
 implementation
 
 uses Classes, SysUtils, Forms, Controls, Graphics, IntfGraphics, FPImage,
-  uModel, uKernel, uMesh, uStl, uImport, uDocs, uArt, uGif, uSheet, uStability,
-  fDialogs, fWizard, fMain;
+  uModel, uKernel, uMesh, uStl, uImport, uDocs, uArt, uGif, uSheet, uStability, uSettings,
+  fDialogs, fWizard, fUpdate, fMain;
 
 procedure Status(const s: string);
 begin
@@ -31,8 +34,15 @@ function NeedPart(out p: TPartWindow): Boolean;
 begin
   p := MainForm.ActivePart;
   Result := p <> nil;
-  if not Result then
-    MsgBox('There is no part open.' + LineEnding + 'Choose File, New Part first.', MB_EXCLAMATION);
+  if not Result and AskFix('There is no part open.', 'New part') then RunCommand('New');
+end;
+
+{ The same for a sketch, which is how every part begins: no part, so a new one. }
+function NeedPartToSketch(out p: TPartWindow): Boolean;
+begin
+  if MainForm.ActivePart = nil then RunCommand('New');
+  p := MainForm.ActivePart;
+  Result := p <> nil;
 end;
 
 procedure SetTurbo(AOn: Boolean);
@@ -41,7 +51,7 @@ begin
   if not Turbo then Y2KHappened := False;
   MainForm.TurboChanged;
   MainForm.RefreshAllParts;
-  if Turbo then Status('Turbo on: 33 MHz. Authentic 1999 behaviour enabled.')
+  if Turbo then Status('Turbo on: 33 MHz. Authentic 1999 behavior enabled.')
   else Status('Turbo off: 66 MHz. Everything works again.');
 end;
 
@@ -61,8 +71,11 @@ begin
   Status('New part created.');
 end;
 
-{ Opens a part (or a SolidCraft design, rebuilt here). True if it worked. }
-function OpenPath(const APath: string): Boolean;
+procedure CmdOpen; forward;
+
+{ Opens a part (or a SolidCraft design, rebuilt here). True if it worked.
+  ACopy: a sample, so Save asks where to put it. }
+function OpenPath(const APath: string; ACopy: Boolean = False): Boolean;
 var
   slot, r: Integer;
   notice, err: string;
@@ -84,7 +97,7 @@ begin
       begin
         Screen.Cursor := crDefault;
         FreeDocSlot(slot);
-        MsgBox(err, MB_EXCLAMATION, 'Open');
+        if AskFix(err, 'Choose another part...', 'Open') then CmdOpen;
         Exit;
       end;
     finally
@@ -98,11 +111,11 @@ begin
     if (r <> 0) and (r <> 5) then
     begin
       FreeDocSlot(slot);
-      MsgBox(LastFileError, MB_EXCLAMATION);
+      if AskFix(LastFileError, 'Choose another part...', 'Open') then CmdOpen;
       Exit;
     end;
     if r = 5 then MsgBox(LastFileError, MB_INFO);
-    DocPath[slot] := APath;
+    if ACopy then DocPath[slot] := '' else DocPath[slot] := APath;
     Docs[slot].Title := FileTitle(APath);
     notice := '';
     // an upgraded SolidCraft 98 part is saved as a new .sc2, never over the old file
@@ -131,6 +144,47 @@ begin
   if path <> '' then OpenPath(path);
 end;
 
+{ The first thing to look at: a part with fillets, from the samples. }
+procedure CmdOpenSample;
+begin
+  OpenPath(SamplesDir + 'Filleted Plate.sc2', True);
+end;
+
+var
+  Waiting: TStringList = nil;
+
+procedure OpenLater(const APath: string);
+begin
+  if Waiting = nil then Waiting := TStringList.Create;
+  Waiting.Add(APath);
+end;
+
+procedure OpenWaiting;
+var
+  path: string;
+begin
+  while (Waiting <> nil) and (Waiting.Count > 0) do
+  begin
+    path := Waiting[0];
+    Waiting.Delete(0);
+    OpenPath(path);
+  end;
+end;
+
+{ A file couldn't be written: says which and why, and offers the way out. True
+  with another path to try. }
+function AnotherPlace(var APath: string; const AFilter, AExt: string): Boolean;
+var
+  s: string;
+begin
+  Result := False;
+  if not AskFix(LastFileError, 'Choose another folder...', 'Save') then Exit;
+  s := MainForm.AskFileName(True, ExtractFileName(APath), AFilter, AExt);
+  if s = '' then Exit;
+  APath := s;
+  Result := True;
+end;
+
 function FileLen(const APath: string): Int64;
 var
   sr: TSearchRec;
@@ -140,17 +194,16 @@ begin
   FindClose(sr);
 end;
 
-function SaveTo(p: TPartWindow; const APath: string): Boolean;
+{ APath comes back as where it really went. }
+function SaveTo(p: TPartWindow; var APath: string): Boolean;
 var
   slot: Integer;
 begin
   slot := p.Slot;
-  Result := SaveDesign(Docs[slot], APath);
-  if not Result then
-  begin
-    MsgBox(LastFileError, MB_CRITICAL);
-    Exit;
-  end;
+  repeat
+    Result := SaveDesign(Docs[slot], APath);
+    if not Result and not AnotherPlace(APath, '', '') then Exit;
+  until Result;
   DocPath[slot] := APath;
   Docs[slot].Title := FileTitle(APath);
   DocDirty[slot] := False;
@@ -164,8 +217,7 @@ var
   dir, base: string;
   n: Integer;
 begin
-  dir := IncludeTrailingPathDelimiter(GetUserDir) + 'Documents' + PathDelim;
-  if not DirectoryExists(dir) then dir := ExtractFilePath(ParamStr(0));
+  dir := DocumentsDir;
   base := FileTitle(AName);
   Result := dir + base + '.' + PART_EXT;
   n := 1;
@@ -210,7 +262,7 @@ begin
       LineEnding + LineEnding + 'Turbo saves include an uncompressed preview bitmap, for speed.' + LineEnding +
       '(This PC has no drive A:, so the part itself is safe in' + LineEnding + real + ')', MB_INFO)
   else
-    MsgBox('Copy cancelled. The part is safe in' + LineEnding + real, MB_INFO);
+    MsgBox('Copy canceled. The part is safe in' + LineEnding + real, MB_INFO);
   Status('Saved ' + real);
 end;
 
@@ -267,8 +319,8 @@ begin
   Result := StringReplace(Result, '"', '&quot;', [rfReplaceAll]);
 end;
 
-{ The viewport as it is now, squeezed into the 16 colours. }
-procedure WritePartGif(bmp: TBitmap; const APath: string);
+{ The viewport as it is now, squeezed into the 16 colors. }
+function WritePartGif(bmp: TBitmap; const APath: string): Boolean;
 var
   img: TLazIntfImage;
   px: TPixels;
@@ -290,7 +342,7 @@ begin
   end;
   GifBegin(w, h, False);
   GifFrame(px, w, h, 0, -1);
-  GifSave(APath);
+  Result := GifSave(APath);
 end;
 
 { Two frames of the road sign, at 3x, blinking twice a second. }
@@ -312,9 +364,11 @@ begin
   GifFrame(px, 48, 48, 50, 13);          // magenta is see-through
 end;
 
-procedure WriteHtml(slot: Integer; const APath, AGif: string);
+{ False, and LastFileError, if it can't be written. }
+function WriteHtml(slot: Integer; const APath, AGif: string): Boolean;
 var
   sl: TStringList;
+  ms: TMemoryStream;
   i: Integer;
   t, hits: string;
 begin
@@ -350,7 +404,13 @@ begin
     sl.Add('</BODY>');
     sl.Add('</HTML>');
     sl.WriteBOM := False;
-    sl.SaveToFile(APath);
+    ms := TMemoryStream.Create;
+    try
+      sl.SaveToStream(ms);
+      Result := WriteWholeFile(ms, APath);
+    finally
+      ms.Free;
+    end;
   finally
     sl.Free;
   end;
@@ -360,34 +420,35 @@ procedure CmdPublish;
 var
   p: TPartWindow;
   html, dir, base: string;
+  ok: Boolean;
 begin
   if not NeedPart(p) then Exit;
   html := MainForm.AskFileName(True, MakeFileName(Docs[p.Slot].Title) + '.htm', 'Web Pages (*.htm)|*.htm', 'htm');
   if html = '' then Exit;
-  dir := ExtractFilePath(html);
-  base := FileTitle(html);
-  Screen.Cursor := crHourGlass;
-  try
-    Status('Rendering ' + base + '.gif...');
-    Application.ProcessMessages;
-    WritePartGif(p.ViewBitmap, dir + base + '.gif');
-    GifBegin(48, 48, True);
-    AddSignFrame('Construction');
-    AddSignFrame('Construction2');
-    GifSave(dir + 'construction.gif');
+  repeat
+    dir := ExtractFilePath(html);
+    base := FileTitle(html);
+    Screen.Cursor := crHourGlass;
     try
-      WriteHtml(p.Slot, html, base + '.gif');
-    except
-      on e: Exception do
+      Status('Rendering ' + base + '.gif...');
+      Application.ProcessMessages;
+      ok := WritePartGif(p.ViewBitmap, dir + base + '.gif');
+      if ok then
       begin
-        Screen.Cursor := crDefault;
-        MsgBox('Could not write ' + html + LineEnding + LineEnding + e.Message, MB_CRITICAL);
-        Exit;
+        GifBegin(48, 48, True);
+        AddSignFrame('Construction');
+        AddSignFrame('Construction2');
+        ok := GifSave(dir + 'construction.gif') and WriteHtml(p.Slot, html, base + '.gif');
       end;
+    finally
+      Screen.Cursor := crDefault;
     end;
-  finally
-    Screen.Cursor := crDefault;
-  end;
+    if not ok and not AnotherPlace(html, 'Web Pages (*.htm)|*.htm', 'htm') then
+    begin
+      Status('Not published.');
+      Exit;
+    end;
+  until ok;
   Status('Published ' + html);
   MsgBox('Your part is on the World Wide Web!*' + LineEnding + LineEnding + html + LineEnding + LineEnding +
     '* On your hard disk. Upload it with your FTP program.', MB_INFO, 'Publish to Web');
@@ -396,7 +457,10 @@ end;
 { ---- File > Export for Rapid Prototyping ---- }
 
 procedure CmdExportStl;
+const
+  STL_FILES = 'Stereolithography (*.stl)|*.stl';
 var
+  ok: Boolean;
   p: TPartWindow;
   t: TTriArray;
   n: Integer;
@@ -410,20 +474,22 @@ begin
       'Sketches are flat. Extrude or revolve one first.', MB_EXCLAMATION);
     Exit;
   end;
-  path := MainForm.AskFileName(True, Docs[p.Slot].Title + '.stl', 'Stereolithography (*.stl)|*.stl', 'stl');
+  path := MainForm.AskFileName(True, Docs[p.Slot].Title + '.stl', STL_FILES, 'stl');
   if path = '' then Exit;
-  Screen.Cursor := crHourGlass;
-  Status('Writing ' + IntToStr(n) + ' triangles...');
-  try
-    if not WriteStl(t, n, path, Docs[p.Slot].Title) then
-    begin
+  repeat
+    Screen.Cursor := crHourGlass;
+    Status('Writing ' + IntToStr(n) + ' triangles...');
+    try
+      ok := WriteStl(t, n, path, Docs[p.Slot].Title);
+    finally
       Screen.Cursor := crDefault;
-      MsgBox('Could not write ' + path, MB_CRITICAL);
+    end;
+    if not ok and not AnotherPlace(path, STL_FILES, 'stl') then
+    begin
+      Status('Not exported.');
       Exit;
     end;
-  finally
-    Screen.Cursor := crDefault;
-  end;
+  until ok;
   Status('Exported ' + path + ' (' + IntToStr(n) + ' triangles)');
   if err <> '' then
     MsgBox('Exported ' + IntToStr(n) + ' triangles, but left out: ' + err, MB_EXCLAMATION, 'Export for Rapid Prototyping')
@@ -519,7 +585,7 @@ end;
 { The one dialog per kind of feature, for New and for Edit. i is the feature
   being edited (0 for a new one). Fills f and returns True on OK, if the
   numbers make sense. }
-function AskFeature(const d: TDesign; i: Integer; var f: TFeature): Boolean;
+function TryFeature(const d: TDesign; i: Integer; var f: TFeature): Boolean;
 var
   title, sWord, sWhole, sNow, sSides: string;
   s, b, g, inset: TFeature;
@@ -559,7 +625,7 @@ begin
 
     FK_SKETCH_CIRCLE:
       begin
-        if not AskParams(title + 'Sketch Circle', 'Radius (mm)|Centre X (mm)|Centre Y (mm)|' + PlacePrompts,
+        if not AskParams(title + 'Sketch Circle', 'Radius (mm)|Center X (mm)|Center Y (mm)|' + PlacePrompts,
           Fmt0(f.P1) + '|' + Fmt0(f.X) + '|' + Fmt0(f.Y) + '|' + Fmt0(f.Ref) + '|' + Fmt0(f.Z) + '|' +
           IntToStr(SketchFace(f))) then Exit;
         if not PlaceOk(d, i, v[3], v[5]) then Exit;
@@ -587,17 +653,17 @@ begin
 
     FK_REVOLVE:
       begin
-        if not AskParams(title + 'Revolve ' + FeatureName(d, f.Ref) + ' about Y', 'Angle (degrees)', Fmt0(f.P1)) then Exit;
-        if (v[0] = 0) or (Abs(v[0]) > 360) then
-        begin
-          MsgBox('The angle must be between 1 and 360 degrees.', MB_EXCLAMATION);
-          Exit;
-        end;
         s := d.F[f.Ref];
         if not OneSideOfY(s) then
         begin
           MsgBox('The sketch crosses the Y axis, so revolving it would turn the part inside out.' + LineEnding +
             'Move the sketch so it''s all on one side of X = 0.', MB_EXCLAMATION);
+          Exit;
+        end;
+        if not AskParams(title + 'Revolve ' + FeatureName(d, f.Ref) + ' about Y', 'Angle (degrees)', Fmt0(f.P1)) then Exit;
+        if (v[0] = 0) or (Abs(v[0]) > 360) then
+        begin
+          MsgBox('The angle must be between 1 and 360 degrees.', MB_EXCLAMATION);
           Exit;
         end;
         f.P1 := v[0];
@@ -757,7 +823,7 @@ begin
         s := d.F[b.Ref];
         // Service Pack 1: Count, and the pattern's shape, in the same dialog
         if not AskParams(title + 'Hole on top face of ' + FeatureName(d, f.Ref),
-          'Diameter (mm)|Depth (mm, 0 = through all)|Centre X (mm)|Centre Y (mm)|' +
+          'Diameter (mm)|Depth (mm, 0 = through all)|Center X (mm)|Center Y (mm)|' +
           'Count (1 = one hole)|Bolt circle dia. (0 = a row)|Row spacing (mm)|Angle (degrees)',
           Fmt0(f.P1) + '|' + Fmt0(f.P2) + '|' + Fmt0(f.X) + '|' + Fmt0(f.Y) + '|' +
           IntToStr(HoleCount(f)) + '|' + Fmt0(f.Reserved[1]) + '|' + Fmt0(f.Reserved[2]) + '|' + Fmt0(f.Reserved[3])) then Exit;
@@ -842,6 +908,16 @@ begin
   Result := True;
 end;
 
+{ The box for feature i. It comes back until its numbers are good or the
+  user gives up. It keeps what was typed. }
+function AskFeature(const d: TDesign; i: Integer; var f: TFeature): Boolean;
+begin
+  ParamsStartOver;
+  repeat
+    Result := TryFeature(d, i, f);
+  until Result or not ParamsRefused;
+end;
+
 function Commit(p: TPartWindow; const f: TFeature): Boolean;
 var
   i: Integer;
@@ -891,7 +967,7 @@ var
   p: TPartWindow;
   f: TFeature;
 begin
-  if not NeedPart(p) then Exit;
+  if not NeedPartToSketch(p) then Exit;
   f := BlankFeature(FK_SKETCH_RECT);
   f.P1 := 40; f.P2 := 30;
   f.Ref := SelectedExtrude(p);
@@ -903,7 +979,7 @@ var
   p: TPartWindow;
   f: TFeature;
 begin
-  if not NeedPart(p) then Exit;
+  if not NeedPartToSketch(p) then Exit;
   f := BlankFeature(FK_SKETCH_CIRCLE);
   f.P1 := 15;
   f.Ref := SelectedExtrude(p);
@@ -1106,6 +1182,7 @@ var
   slot, b, j: Integer;
   f: TFeature;
   path, dir: string;
+  ok: Boolean;
 begin
   if not NeedPart(p) then Exit;
   slot := p.Slot;
@@ -1140,24 +1217,21 @@ begin
   end;
   // MOUNTI~1.DXF, next to the part (or in the Documents folder if it's never been saved)
   if DocPath[slot] <> '' then dir := ExtractFilePath(DocPath[slot])
-  else
-  begin
-    dir := IncludeTrailingPathDelimiter(GetUserDir) + 'Documents' + PathDelim;
-    if not DirectoryExists(dir) then dir := ExtractFilePath(ParamStr(0));
-  end;
+  else dir := DocumentsDir;
   path := FlatPatternPath(dir, Docs[slot].Title);
-  Docs[slot].F[j].Info := ExtractFileName(path);
+  repeat
+    ok := WriteFlatDxf(Docs[slot], b, path);
+  until ok or not AnotherPlace(path, 'Flat Patterns (*.dxf)|*.dxf', 'DXF');
+  if ok then Docs[slot].F[j].Info := ExtractFileName(path);
   DocDirty[slot] := True;
   p.RefreshAll(False);
-  if WriteFlatDxf(Docs[slot], b, path) then
+  if ok then
   begin
     MsgBox('Flat pattern saved as' + LineEnding + path + LineEnding + LineEnding +
       'The file name is 8.3, for the nesting software in the shop, which runs on DOS.', MB_INFO);
     Status('Unfolded. Flat pattern saved as ' + path);
   end
-  else
-    MsgBox('Run-time error ''75'':' + LineEnding + LineEnding + 'Path/File access error' + LineEnding + LineEnding +
-      '(While writing the flat pattern: ' + path + ')', MB_CRITICAL);
+  else Status('Unfolded. The flat pattern was not saved.');
 end;
 
 procedure EditFeature(p: TPartWindow; i: Integer);
@@ -1299,7 +1373,13 @@ end;
 procedure CmdHelp;
 begin
   MsgBox('Cannot find the file ''SOLIDCRAFT.HLP'' (or one of its components).' + LineEnding + LineEnding +
-    'Make sure the path and filename are correct and that all required libraries are available.',
+    'Until it turns up, this is what it would have said:' + LineEnding + LineEnding +
+    '1. File, New Part. Press R for a rectangle or C for a circle, and type its size.' + LineEnding +
+    '2. Press E to make it solid. H drills a hole, L rounds the top edges, M bevels them.' + LineEnding +
+    '3. Double-click a feature in the list to change its numbers. Ctrl+Z takes a step back.' + LineEnding +
+    '4. Drag to turn the part, and use the wheel to zoom. S shades it.' + LineEnding +
+    '5. File, Save keeps the part. File, Export makes the STL file for a 3D printer.' + LineEnding + LineEnding +
+    'Show all items, at the bottom of a menu, shows the rest of it.',
     MB_EXCLAMATION, 'WinHelp');
 end;
 
@@ -1310,6 +1390,7 @@ begin
   case ACmd of
     'New': CmdNew;
     'Open': CmdOpen;
+    'OpenSample': CmdOpenSample;
     'Save': CmdSave(False);
     'SaveAs': CmdSave(True);
     'Close': CmdClose;
@@ -1347,6 +1428,7 @@ begin
 
     'Help': CmdHelp;
     'About': ShowAbout;
+    'Update': ShowUpdate;
     'Upgrade': ShowUpgradeWizard;
     'StabilityPack': CmdStabilityPack;
   else
@@ -1364,4 +1446,6 @@ end;
 
 initialization
   HelpProc := @HelpFromDialog;
+finalization
+  Waiting.Free;
 end.

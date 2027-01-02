@@ -1,5 +1,5 @@
-SolidCraft 2000 Delphi Edition  1.2
-===================================
+SolidCraft 2000 Delphi Edition  @VERSION@
+=====================================
 
 SolidCraft2000.exe   Windows (and ReactOS)
 sc2000-x86_64        64-bit PC Linux
@@ -20,6 +20,11 @@ New in 2000: fillets and chamfers, hole patterns, sketches on side faces,
 twenty levels of Undo and Redo, sheet metal (with a flat pattern saved as a DXF
 with an 8.3 name), the Upgrade Wizard, Personalized Menus, and a blue screen
 every 15 minutes or so. Help, Install Stability Pack stops that.
+
+New in 1.3: SolidCraft Update (Help) asks GitHub for the newest version number,
+once a day unless you turn it off, and sends nothing else. An empty window offers
+a new part and a sample, the window remembers its place, and errors name the file
+and the folder. There is a Mac version too, in its own download.
 
 To see the blue screen without waiting:
     ./sc2000-pi --crashtest   (Windows: SolidCraft2000.exe /CRASHTEST)

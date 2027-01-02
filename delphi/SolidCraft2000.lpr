@@ -1,41 +1,52 @@
-{ SolidCraft 2000, the Delphi Edition. Startup: splash, main window, an empty
-  part (or the parts named on the command line). }
+{ SolidCraft 2000, the Delphi Edition. Startup: splash, main window, and the
+  parts named on the command line. }
 program SolidCraft2000;
 
 {$mode objfpc}{$H+}
 
 uses
   {$IFDEF UNIX}cthreads,{$ENDIF}
-  Interfaces, Forms, SysUtils,
-  uModel, uDocs, uStability, fDialogs, fMain, uCommands;
+  Interfaces, Forms, SysUtils, LMessages,
+  uModel, uDocs, uStability, uSettings, uLook, fDialogs, fMain, uCommands;
 
-{$R *.res}
+{ On a Mac the icon is in the app, in every size, and this small one would replace it in the Dock. }
+{$IFNDEF DARWIN}{$R *.res}{$ENDIF}
 
 type
   TCrash = class
     { Anything unexpected: where it happened goes to the console, then the
       usual message box. }
     procedure Report(Sender: TObject; E: Exception);
+    { While the splash is up a key does nothing. (It would be looked up in the
+      main window's menu, and the main window is only half there.) }
+    procedure NoKeysYet(var Msg: TLMKey; var Handled: Boolean);
   end;
 
 procedure TCrash.Report(Sender: TObject; E: Exception);
 begin
   WriteLn(StdErr, 'Unhandled ', E.ClassName, ': ', E.Message);
   DumpExceptionBackTrace(StdErr);
+  Flush(StdErr);                // in a log file too, before anything else can go wrong
   Application.ShowException(E);
+end;
+
+procedure TCrash.NoKeysYet(var Msg: TLMKey; var Handled: Boolean);
+begin
+  Handled := True;
 end;
 
 var
   splash: TForm;
-  i, opened: Integer;
-  a: string;
+  i: Integer;
 
 begin
   RequireDerivedFormResource := False;
   Application.Title := 'SolidCraft 2000';
   Application.Scaled := False;
   Application.Initialize;
+  SetLook;
   Application.OnException := @TCrash(nil).Report;
+  Application.OnShortcut := @TCrash(nil).NoKeysYet;
   InitClock;
   StabilityStart;
   splash := ShowSplash;
@@ -43,19 +54,13 @@ begin
   SplashProgress(splash, 'Loading geometry kernel...');
   SplashProgress(splash, 'Registering MSCOMCTL.OCX...');
   SplashProgress(splash, 'Reticulating B-splines...');
+  Application.OnQueryEndSession := @MainForm.MayQuit;
   MainForm.Show;
-  opened := 0;
-  for i := 1 to ParamCount do
-  begin
-    a := ParamStr(i);
-    if (a <> '') and (a[1] <> '-') and FileExists(a) then
-    begin
-      RunCommand('Open:' + a);
-      Inc(opened);
-    end;
-  end;
-  if opened = 0 then RunCommand('New');
   SplashProgress(splash, 'Ready.');
   splash.Free;
+  Application.OnShortcut := nil;
+  // the parts named on the command line; one that's gone is said out loud
+  for i := 1 to ParamCount do
+    if not IsSwitch(ParamStr(i)) then OpenLater(ParamStr(i));
   Application.Run;
 end.

@@ -59,7 +59,7 @@ jobs:
         run: |
           # one run per script: each starts the program on its own virtual screen and
           # leaves screenshots in tests/out. The scripts that end by quitting don't say "app alive".
-          for t in ui-basic ui-2000 ui-2000-files ui-2000-sheet ui-2000-misc ui-turbo ui-about ui-misc; do
+          for t in ui-basic ui-numbers ui-2000 ui-2000-files ui-2000-sheet ui-2000-misc ui-turbo ui-about ui-misc; do
             echo "=== $t"
             bash tests/x11.sh tests/$t.sh | tee run-$t.txt
             grep -q "app alive" run-$t.txt
@@ -68,6 +68,12 @@ jobs:
           echo "=== ui-crash (the scheduled blue screen)"
           bash tests/x11.sh tests/ui-crash.sh --crashtest | tee run-crash.txt
           grep -q "app alive" run-crash.txt
+          echo "=== the first minute, errors that help, and the update check"
+          FIRST=1 bash tests/x11.sh tests/ui-first.sh | tee run-first.txt
+          bash tests/x11.sh tests/ui-errors.sh /home/nobody/gone.sc2 | tee run-errors.txt
+          grep -q "^rescued: yes" run-errors.txt
+          SC2000_UPDATE_TEST=v1.10.0 bash tests/x11.sh tests/ui-update.sh | tee run-update.txt
+          ! grep -q "Unhandled" run-first.txt run-errors.txt run-update.txt
           echo "=== ui-files (ends by quitting)"
           bash tests/x11.sh tests/ui-files.sh | tee run-files.txt
           ! grep -q "Unhandled" run-files.txt

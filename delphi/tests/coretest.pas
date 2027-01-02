@@ -5,7 +5,7 @@
   next to it. }
 program coretest;
 {$mode objfpc}{$H+}
-uses SysUtils, Classes, StrUtils, uModel, uKernel, uMesh, uStl, uExpr, uImport, uSheet;
+uses SysUtils, Classes, StrUtils, uModel, uKernel, uMesh, uStl, uExpr, uImport, uSheet, uSettings, uUpdate;
 var
   fails: Integer;
 
@@ -109,6 +109,48 @@ begin
   Check(a = b, 'saved bytes match (spaces and NULs in unused text aside)');
 end;
 
+{ The version numbers, and what GitHub answers. No network. }
+procedure Versions;
+begin
+  WriteLn('== versions');
+  Check(CompareVersions('1.10', '1.9') = 1, '1.10 is newer than 1.9');
+  Check(CompareVersions('1.9', '1.10') = -1, '1.9 is older than 1.10');
+  Check(CompareVersions('v1.2', '1.2.0') = 0, 'v1.2 is 1.2.0');
+  Check(CompareVersions('1.3.0', '1.3.1') = -1, '1.3.0 is older than 1.3.1');
+  Check(CompareVersions('2', '1.99.99') = 1, '2 is newer than 1.99.99');
+  Check(CompareVersions(APP_NUMBER, 'v' + APP_NUMBER) = 0, 'this one is ' + APP_NUMBER);
+  Check(CleanVersion('v1.4.0') = '1.4.0', 'the v comes off');
+  Check((CleanVersion('nightly') = '') and (CleanVersion('1..2') = '') and (CleanVersion('1.4-beta') = '') and (CleanVersion('') = ''),
+    'what isn''t a version number isn''t one');
+  Check(VersionFromJson('{"url": "x", "author": {"tag_name": "v9.9"}, "tag_name": "v1.4.0", "assets": []}') = '1.4.0',
+    'the tag_name in GitHub''s answer');
+  Check((VersionFromJson('{"message": "Not Found"}') = '') and (VersionFromJson('<html>') = '') and (VersionFromJson('') = ''),
+    'any other answer is no version');
+end;
+
+{ What goes wrong with files is said with the file's name and what happened. }
+procedure Troubles(const d: TDesign);
+var
+  g: TDesign;
+  s, gone: string;
+  fs: TFileStream;
+begin
+  WriteLn('== files that aren''t there');
+  Check(LoadDesign(g, 'tests/out/gone.sc2') = 4, 'a missing part');
+  Check((Pos('"gone.sc2"', LastFileError) > 0) and (Pos('tests' + PathDelim + 'out', SetDirSeparators(LastFileError)) > 0), 'named, with its folder');
+  gone := 'tests/out/no such folder/box.sc2';
+  Check(not SaveDesign(d, gone), 'a folder that''s gone');
+  Check((Pos('"box.sc2" was not saved', LastFileError) > 0) and (Pos('no such folder', LastFileError) > 0), 'named, with the file');
+  Check(LoadDesign(g, 'tests/coretest.pas') = 1, 'not a part');
+  Check(Pos('coretest.pas', LastFileError) > 0, 'named');
+  Check(SaveDesign(d, 'tests/out/short.sc2'), 'a part');
+  s := Slurp('tests/out/short.sc2');
+  fs := TFileStream.Create('tests/out/short.sc2', fmCreate);
+  fs.WriteBuffer(s[1], 200);
+  fs.Free;
+  Check((LoadDesign(g, 'tests/out/short.sc2') = 1) and (Pos('is cut short', LastFileError) > 0), 'cut short: says so');
+end;
+
 var
   d: TDesign;
   f: TFeature;
@@ -131,6 +173,7 @@ begin
   Check(EnglishList(['a', 'b', 'c', 'd'], 4, 'and') = 'a, b, c, and d', 'English list 4');
   Check(EnglishList(['a', 'b', 'c'], 3, 'or') = 'a, b, or c', 'English alternatives');
   ForceDirectories('tests/out');
+  Versions;
   WriteLn('== files');
   if FindFirst('../samples/*.sc2', faAnyFile, sr) = 0 then
   repeat
@@ -216,6 +259,8 @@ begin
   Check(RefOk(d, 5) and RefOk(d, 6), 'the side face sketch and its boss build');
   SaveDesign(d, 'tests/out/sideface.sc2');
   Check(Slurp('tests/out/sideface.sc2')[5] = #7, 'a side face makes version 7');
+
+  Troubles(d);
 
   WriteLn('== sheet metal');
   NewDesign(d, 'Tray');

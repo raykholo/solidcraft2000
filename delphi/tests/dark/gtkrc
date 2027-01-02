@@ -1,0 +1,12 @@
+# A dark desktop at 125 %, for the screen tests:
+#   GTK2_RC_FILES=$PWD/tests/dark/gtkrc bash tests/x11.sh tests/ui-basic.sh
+# SolidCraft 2000 must look like it always does, with nothing cut off.
+gtk-font-name = "DejaVu Sans 11"
+gtk-color-scheme = "bg_color:#202020\nfg_color:#F0F0F0\nbase_color:#101010\ntext_color:#F0F0F0"
+style "dark" {
+  bg[NORMAL]="#202020" bg[PRELIGHT]="#303030" bg[ACTIVE]="#101010" bg[INSENSITIVE]="#202020"
+  fg[NORMAL]="#F0F0F0" fg[PRELIGHT]="#FFFFFF" fg[ACTIVE]="#F0F0F0" fg[INSENSITIVE]="#707070"
+  base[NORMAL]="#101010" base[INSENSITIVE]="#202020" base[ACTIVE]="#404040"
+  text[NORMAL]="#F0F0F0" text[INSENSITIVE]="#707070"
+}
+class "GtkWidget" style "dark"

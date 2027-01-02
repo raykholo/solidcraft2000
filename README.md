@@ -306,7 +306,7 @@ corner, and a boss with a bore. About five minutes.
 7. **Change your mind.** Double-click Fillet1 and make it 5. SolidCraft 2000
    says Hole1 is too close to the edge for that. Make it 3.
 8. **Shade it** with S, and **print it** with File > Export for Rapid
-   Prototyping (Show all items first: it's hidden until you've used it).
+   Prototyping.
 
 ## What it can't do yet
 

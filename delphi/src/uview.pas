@@ -24,12 +24,17 @@ procedure ProjectRaw(const v: TView; x, y, z: Double; out sx, sy: Double);
 procedure ViewAxes(const v: TView; out ex, ey, ez, rx, ry, rz, ux, uy, uz: Double);
 procedure ProjectPixel(const v: TView; vw, vh: Integer; x, y, z: Double; out px, py, dep: Double);
 procedure FitView(var v: TView; vw, vh: Integer; const e: TEdgeArray; n: Integer);
+{ Turns the view about the middle of the part, which stays where it is on the
+  screen. An empty part turns about the origin. }
+procedure TurnView(var v: TView; dYaw, dPitch: Double; const e: TEdgeArray; n: Integer);
 procedure DrawEdge(c: TCanvas; const v: TView; vw, vh: Integer; const e: TEdge);
 { Background, grid, n of the edges (0 for none), triad. }
 procedure DrawScene(c: TCanvas; const v: TView; vw, vh: Integer; const e: TEdgeArray; n: Integer);
 function RGBCol(rgb: LongWord): TColor;
 
 implementation
+
+uses uArt;
 
 function RGBCol(rgb: LongWord): TColor;
 begin
@@ -118,6 +123,30 @@ begin
   v.PanY := (minY + maxY) / 2 * v.Zoom;
 end;
 
+procedure TurnView(var v: TView; dYaw, dPitch: Double; const e: TEdgeArray; n: Integer);
+var
+  i: Integer;
+  x0, x1, y0, y1, z0, z1, skip0, skip1, ax, ay, bx, by: Double;
+begin
+  x0 := 0; x1 := 0; y0 := 0; y1 := 0; z0 := 0; z1 := 0; skip0 := 0; skip1 := 0;
+  if n > 0 then
+  begin
+    x0 := e[0].X1; x1 := x0; y0 := e[0].Y1; y1 := y0; z0 := e[0].Z1; z1 := z0;
+  end;
+  for i := 0 to n - 1 do
+  begin
+    GrowBox(e[i].X1, e[i].Y1, x0, x1, y0, y1); GrowBox(e[i].Z1, 0, z0, z1, skip0, skip1);
+    GrowBox(e[i].X2, e[i].Y2, x0, x1, y0, y1); GrowBox(e[i].Z2, 0, z0, z1, skip0, skip1);
+  end;
+  ProjectRaw(v, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, ax, ay);
+  v.Yaw := v.Yaw + dYaw; v.Pitch := v.Pitch + dPitch;
+  if v.Pitch > 90 then v.Pitch := 90;
+  if v.Pitch < -90 then v.Pitch := -90;
+  ProjectRaw(v, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, bx, by);
+  v.PanX := v.PanX + (ax - bx) * v.Zoom;
+  v.PanY := v.PanY + (by - ay) * v.Zoom;
+end;
+
 procedure DrawEdge(c: TCanvas; const v: TView; vw, vh: Integer; const e: TEdge);
 var
   ax, ay, bx, by: Integer;
@@ -128,7 +157,7 @@ begin
   c.Line(ax, ay, bx, by);
 end;
 
-{ A faint floor grid, 10 mm squares, so an empty part isn't just grey. }
+{ A faint floor grid, 10 mm squares, so an empty part isn't just gray. }
 procedure DrawGrid(c: TCanvas; const v: TView; vw, vh: Integer);
 const
   G = 50;
@@ -164,6 +193,7 @@ var
 
 begin
   ox := 40; oy := vh - 40;
+  PicFont(c, 9);
   c.Brush.Style := bsClear;
   Axis(25, 0, 0, clRed, 'X');
   Axis(0, 25, 0, $008000, 'Y');

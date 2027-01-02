@@ -1,5 +1,5 @@
-{ fMain - the battleship-grey main window: menus, toolbar, status bar, and
-  the grey area the part windows live in. Every menu item and toolbar button
+{ fMain - the battleship-gray main window: menus, toolbar, status bar, and
+  the gray area the part windows live in. Every menu item and toolbar button
   carries a command key and hands it to RunCommand. }
 unit fMain;
 
@@ -43,10 +43,22 @@ type
     FCalSilenced: Boolean;
     FCalTopic: string;
     FCalPin: TPanel;
+    // what the gray area shows while no part is open
+    FStart: TPanel;
+    FStartTitle: TPaintBox;
+    FLastDir: string;            // the folder the last file dialog ended in
     function AddItem(AParent: TMenuItem; const ACaption, ACmd: string; AKey: TShortCut = 0; const AHint: string = ''): TMenuItem;
     procedure BuildMenus;
     procedure BuildToolbar;
     procedure BuildCal;
+    procedure BuildStart;
+    procedure StartPaint(Sender: TObject);
+    procedure StartClick(Sender: TObject);
+    procedure AreaResize(Sender: TObject);
+    procedure ShowStart;
+    procedure PlaceWindow;
+    procedure RememberPlace;
+    procedure FilesDropped(Sender: TObject; const AFiles: array of string);
     procedure Personalize;
     procedure ItemClick(Sender: TObject);
     procedure WindowItemClick(Sender: TObject);
@@ -87,6 +99,8 @@ type
     procedure SetFpsText(const s: string);
     { Open and Save As dialogs. '' on Cancel. }
     function AskFileName(ASave: Boolean; const ADefault, AFilter, AExt: string): string;
+    { Every part asked about and closed? Also when the system asks the program to quit. }
+    procedure MayQuit(var ACancel: Boolean);
     procedure CalPop(const ASay: string; const ATopic: string = 'box');
     { Help, Install Stability Pack says Uninstall once it's in. }
     procedure StabilityChanged;
@@ -97,7 +111,20 @@ var
 
 implementation
 
-uses Math, uModel, uDocs, uArt, uCommands, uAdaptive, uStability, fDialogs;
+uses Types, Math, uModel, uView, uDocs, uArt, uCommands, uAdaptive, uStability, uSettings, uLook, uProof,
+  fDialogs, fUpdate {$IFDEF LCLCocoa}, CocoaConfig{$ENDIF};
+
+const
+  // the key that goes with a letter for New, Open, Save, Undo
+  {$IFDEF DARWIN}
+  ssCmd = ssMeta;
+  CMD_NAME = 'Cmd';
+  STATUS_MARGIN = '   ';        // the window's corners are round
+  {$ELSE}
+  ssCmd = ssCtrl;
+  CMD_NAME = 'Ctrl';
+  STATUS_MARGIN = '';
+  {$ENDIF}
 
 procedure StatusHook(const s: string);
 begin
@@ -117,14 +144,13 @@ begin
   inherited CreateNew(AOwner, 1);
   FCmds := TStringList.Create;
   Caption := APP_NAME;
-  Color := FACE_2000;
-  Position := poScreenCenter;
-  SetBounds(0, 0, 800, 600);
-  // On an 800 x 600 screen the window doesn't fit, so take the whole screen.
-  if (Width > Screen.Width * 0.95) or (Height > Screen.Height * 0.9) then WindowState := wsMaximized;
+  Classic(Self);
+  PlaceWindow;
   KeyPreview := True;
   OnKeyDown := @FormKey;
   OnCloseQuery := @FormCloseQuery;
+  AllowDropFiles := True;
+  OnDropFiles := @FilesDropped;
   ShowHint := True;
 
   BuildMenus;
@@ -133,7 +159,7 @@ begin
   FStatus := TStatusBar.Create(Self);
   FStatus.Parent := Self;
   FStatus.SimplePanel := False;
-  p := FStatus.Panels.Add; p.Width := 500; p.Text := 'Ready';
+  p := FStatus.Panels.Add; p.Width := 500; p.Text := STATUS_MARGIN + 'Ready';
   p := FStatus.Panels.Add; p.Width := 40; p.Text := 'mm'; p.Alignment := taCenter;
   p := FStatus.Panels.Add; p.Width := 110;
   p := FStatus.Panels.Add; p.Width := 100; p.Alignment := taCenter;
@@ -145,7 +171,9 @@ begin
   FArea.BevelOuter := bvLowered;
   FArea.Color := $808080;
   FArea.Caption := '';
+  FArea.OnResize := @AreaResize;
 
+  BuildStart;
   BuildCal;
 
   FClock := TTimer.Create(Self);
@@ -158,6 +186,7 @@ begin
   ClockTimer(nil);
   Personalize;
   StabilityChanged;
+  ShowStart;
   SetStatusText('Ready');
 end;
 
@@ -205,24 +234,33 @@ var
   m: TMenuItem;
 begin
   FMenu := TMainMenu.Create(Self);
+  {$IFDEF LCLCocoa}
+  // About and Quit live in the application menu, next to the apple
+  CocoaConfigMenu.appMenu.aboutItem := TMenuItem.Create(Self);
+  CocoaConfigMenu.appMenu.aboutItem.Caption := 'About SolidCraft 2000';
+  CocoaConfigMenu.appMenu.aboutItem.Tag := FCmds.Add('About');
+  CocoaConfigMenu.appMenu.aboutItem.OnClick := @ItemClick;
+  {$ENDIF}
   Menu := FMenu;
 
   m := AddItem(FMenu.Items, '&File', '');
-  AddItem(m, '&New Part', 'New', ShortCut(VK_N, [ssCtrl]), 'Start a new part.');
-  AddItem(m, '&Open...', 'Open', ShortCut(VK_O, [ssCtrl]), 'Open a part, or a SolidCraft design.');
-  AddItem(m, '&Save', 'Save', ShortCut(VK_S, [ssCtrl]), 'Save the part.');
+  AddItem(m, '&New Part', 'New', ShortCut(VK_N, [ssCmd]), 'Start a new part.');
+  AddItem(m, '&Open...', 'Open', ShortCut(VK_O, [ssCmd]), 'Open a part, or a SolidCraft design.');
+  AddItem(m, '&Save', 'Save', ShortCut(VK_S, [ssCmd]), 'Save the part.');
   AddItem(m, 'Save &As...', 'SaveAs', 0, 'Save the part under a new name.');
   AddItem(m, 'Sen&d To 3 1/2 Floppy (A:)...', 'SaveFloppy', 0, 'Save the part to drive A:.');
   AddItem(m, 'Publish to &Web...', 'Publish', 0, 'Make a home page for the part.');
   AddItem(m, 'Export for &Rapid Prototyping (*.stl)...', 'ExportStl', 0, 'Write the part as an STL file.');
   AddItem(m, '&Close', 'Close', 0, 'Close the part.');
+  {$IFNDEF DARWIN}
   AddItem(m, '-', '');
   AddItem(m, 'E&xit', 'Exit', 0, 'Quit SolidCraft 2000.');
-  AddItem(m, 'Show &all items', MORE_TAG, 0, 'Show every item in this menu.');
+  {$ENDIF}
+  AddItem(m, 'Show all i&tems', MORE_TAG, 0, 'Show every item in this menu.');
 
   m := AddItem(FMenu.Items, '&Edit', '');
-  AddItem(m, '&Undo', 'Undo', ShortCut(VK_Z, [ssCtrl]), 'Take back the last change.');
-  AddItem(m, '&Redo', 'Redo', ShortCut(VK_Y, [ssCtrl]), 'Do again what Undo took back.');
+  AddItem(m, '&Undo', 'Undo', ShortCut(VK_Z, [ssCmd]), 'Take back the last change.');
+  AddItem(m, '&Redo', 'Redo', {$IFDEF DARWIN}ShortCut(VK_Z, [ssCmd, ssShift]){$ELSE}ShortCut(VK_Y, [ssCmd]){$ENDIF}, 'Do again what Undo took back.');
   AddItem(m, '-', '');
   AddItem(m, '&Edit Feature...', 'Edit', ShortCut(VK_RETURN, []), 'Change the selected feature''s numbers.');
   AddItem(m, '&Delete Feature', 'Delete', ShortCut(VK_DELETE, []), 'Delete the selected feature.');
@@ -265,8 +303,11 @@ begin
   AddItem(m, '&Contents', 'Help', ShortCut(VK_F1, []), 'Help.');
   AddItem(m, '&Upgrade from SolidCraft 98...', 'Upgrade', 0, 'The Upgrade Wizard.');
   FStabilityItem := AddItem(m, 'Install &Stability Pack...', 'StabilityPack', 0, 'Stop SolidCraft 2000 crashing every 15 minutes or so.');
+  AddItem(m, 'SolidCraft U&pdate...', 'Update', 0, 'Ask GitHub whether there is a newer version.');
+  {$IFNDEF DARWIN}
   AddItem(m, '-', '');
-  AddItem(m, '&About SolidCraft 2000...', 'About', 0, 'Version, licence, and memory.');
+  AddItem(m, '&About SolidCraft 2000...', 'About', 0, 'Version, license, and memory.');
+  {$ENDIF}
 end;
 
 { ---- Personalized Menus (uAdaptive) ---- }
@@ -385,7 +426,7 @@ begin
     else
     begin
       b.ImageIndex := IconIndex(Keys[i]);
-      b.Hint := Tips[i];
+      b.Hint := StringReplace(Tips[i], 'Ctrl', CMD_NAME, []);
       b.Tag := FCmds.Add(Keys[i]);
       b.OnClick := @ButtonClick;
       if (Keys[i] = 'Turbo') or (Keys[i] = 'Shaded') then b.Style := tbsCheck;
@@ -481,7 +522,7 @@ end;
 procedure TMainForm.SetStatusText(const s: string);
 begin
   FLastMsg := s;
-  FStatus.Panels[0].Text := s;
+  FStatus.Panels[0].Text := STATUS_MARGIN + s;
 end;
 
 procedure TMainForm.SetFpsText(const s: string);
@@ -492,8 +533,8 @@ end;
 { Toolbar and menu hints go in the status bar, the way they always did. }
 procedure TMainForm.ShowHintText(Sender: TObject);
 begin
-  if Application.Hint <> '' then FStatus.Panels[0].Text := GetLongHint(Application.Hint)
-  else FStatus.Panels[0].Text := FLastMsg;
+  if Application.Hint <> '' then FStatus.Panels[0].Text := STATUS_MARGIN + GetLongHint(Application.Hint)
+  else FStatus.Panels[0].Text := STATUS_MARGIN + FLastMsg;
 end;
 
 procedure TMainForm.ClockTimer(Sender: TObject);
@@ -506,6 +547,12 @@ begin
   FStatus.Panels[3].Text := FormatDateTime('h:nn AM/PM', ClockNow);
   // every 12 to 18 minutes: the blue screen. Nothing underneath is touched.
   if (Sender <> nil) and StabilityTick then ShowFatal(True);
+  if Sender <> nil then
+  begin
+    UpdateClock;
+    ProofClock;
+    if Application.ModalLevel = 0 then OpenWaiting;
+  end;
 end;
 
 { ---- the part windows ---- }
@@ -634,6 +681,175 @@ begin
     end;
     p := ActivePart;
   end;
+  RememberPlace;
+end;
+
+procedure TMainForm.MayQuit(var ACancel: Boolean);
+var
+  ok: Boolean;
+begin
+  // a question is still open: answer that one first
+  if Application.ModalLevel > 0 then begin ACancel := True; Exit; end;
+  ok := True;
+  FormCloseQuery(Self, ok);
+  if not ok then ACancel := True;
+end;
+
+{ ---- where the window goes ---- }
+
+{ The first time: landscape, as big as 1280 x 800, and always inside the
+  screen. After that, where it was, unless that's off the screen now. }
+procedure TMainForm.PlaceWindow;
+const
+  BARS = 60;                  // the caption and the menu bar, which the system adds
+var
+  wa, r, both: TRect;
+  i, w, h: Integer;
+  found: Boolean;
+
+  function Num(const AKey: string): Integer;
+  begin
+    Result := StrToIntDef(ReadSetting('Window', AKey, ''), -99999);
+  end;
+
+begin
+  Position := poDesigned;
+  Constraints.MinWidth := 480;
+  Constraints.MinHeight := 360;
+  r := Rect(Num('Left'), Num('Top'), 0, 0);
+  w := Num('Width'); h := Num('Height');
+  found := False;
+  if (w >= 480) and (h >= 360) and (w < 20000) and (h < 20000) and (r.Left > -99999) and (r.Top > -99999) then
+  begin
+    r.Right := r.Left + w; r.Bottom := r.Top + h;
+    for i := 0 to Screen.MonitorCount - 1 do
+      if not found and IntersectRect(both, r, Screen.Monitors[i].WorkareaRect) and
+         (both.Right - both.Left >= 120) and (both.Bottom - both.Top >= 80) then
+      begin
+        wa := Screen.Monitors[i].WorkareaRect;
+        found := True;
+      end;
+  end;
+  if found then
+  begin
+    w := Min(w, wa.Right - wa.Left);
+    h := Min(h, wa.Bottom - wa.Top - BARS);
+    SetBounds(Max(wa.Left, Min(r.Left, wa.Right - w)), Max(wa.Top, Min(r.Top, wa.Bottom - h - BARS)), w, h);
+  end
+  else
+  begin
+    wa := Screen.PrimaryMonitor.WorkareaRect;
+    if (wa.Right <= wa.Left) or (wa.Bottom <= wa.Top) then wa := Rect(0, 0, Screen.Width, Screen.Height);
+    w := Min(1280, (wa.Right - wa.Left) * 92 div 100);
+    h := Min(800, (wa.Bottom - wa.Top) * 92 div 100 - BARS div 2);
+    h := Min(h, w * 4 div 5);
+    SetBounds(wa.Left + (wa.Right - wa.Left - w) div 2, wa.Top + Max(0, (wa.Bottom - wa.Top - h - BARS div 2) div 2), w, h);
+  end;
+  if ReadSetting('Window', 'Maximized', '0') = '1' then WindowState := wsMaximized;
+end;
+
+procedure TMainForm.RememberPlace;
+var
+  l, t, w, h: Integer;
+begin
+  if WindowState = wsNormal then
+  begin
+    l := Left; t := Top; w := Width; h := Height;
+  end
+  else
+  begin
+    l := RestoredLeft; t := RestoredTop; w := RestoredWidth; h := RestoredHeight;
+  end;
+  WriteSetting('Window', 'Left', IntToStr(l));
+  WriteSetting('Window', 'Top', IntToStr(t));
+  WriteSetting('Window', 'Width', IntToStr(w));
+  WriteSetting('Window', 'Height', IntToStr(h));
+  if WindowState = wsMaximized then WriteSetting('Window', 'Maximized', '1')
+  else WriteSetting('Window', 'Maximized', '0');
+end;
+
+{ ---- no part open: what to do first ---- }
+
+procedure TMainForm.BuildStart;
+
+  procedure Choice(y: Integer; const ACaption, ACmd, AWhat: string);
+  var
+    b: TButton;
+    l: TLabel;
+  begin
+    b := TButton.Create(Self);
+    b.Parent := FStart;
+    b.SetBounds(20, y, 170, 34);
+    b.Caption := ACaption;
+    b.Tag := FCmds.Add(ACmd);
+    b.OnClick := @StartClick;
+    l := TLabel.Create(Self);
+    l.Parent := FStart;
+    l.AutoSize := False;
+    l.WordWrap := True;
+    l.SetBounds(204, y, 260, 40);
+    l.Caption := AWhat;
+  end;
+
+begin
+  FStart := TPanel.Create(Self);
+  FStart.Parent := FArea;
+  FStart.SetBounds(0, 0, 480, 222);
+  FStart.Color := FACE_2000;
+  FStart.Font.Color := clBlack;
+  FStart.BevelOuter := bvRaised;
+  FStart.Caption := '';
+  FStartTitle := TPaintBox.Create(Self);
+  FStartTitle.Parent := FStart;
+  FStartTitle.SetBounds(3, 3, 474, 52);
+  FStartTitle.OnPaint := @StartPaint;
+  Choice(72, '&New part', 'New', 'An empty part. Press R to sketch a rectangle, and E to make it solid.');
+  Choice(120, 'Open a sam&ple part', 'OpenSample', 'A plate with a boss. Drag it to turn it. Your copy is your own.');
+  Choice(168, '&Open...', 'Open', 'A part you have already, or a SolidCraft design.');
+  Grow(FStart, TextScale);
+  FStart.SetBounds(0, 0, Round(480 * TextScale), Round(222 * TextScale));
+end;
+
+procedure TMainForm.StartPaint(Sender: TObject);
+var
+  c: TCanvas;
+begin
+  c := FStartTitle.Canvas;
+  GradientH(c, 0, 0, FStartTitle.Width, FStartTitle.Height, TEAL_DARK, TEAL_LIGHT);
+  DrawLogo2000(c, 36, 18, 7, clWhite);
+  c.Brush.Style := bsClear;
+  c.Font.Name := 'Arial'; c.Font.Style := [fsBold]; PicFont(c, 14); c.Font.Color := clWhite;
+  c.TextOut(78, (FStartTitle.Height - c.TextHeight('Xy')) div 2, 'What would you like to do?');
+  c.Brush.Style := bsSolid;
+end;
+
+procedure TMainForm.StartClick(Sender: TObject);
+begin
+  RunCommand(FCmds[TComponent(Sender).Tag]);
+end;
+
+procedure TMainForm.AreaResize(Sender: TObject);
+begin
+  if FStart = nil then Exit;
+  FStart.Left := Max(0, (FArea.ClientWidth - FStart.Width) div 2);
+  FStart.Top := Max(0, (FArea.ClientHeight - FStart.Height) * 2 div 5);
+end;
+
+procedure TMainForm.ShowStart;
+begin
+  if FStart = nil then Exit;
+  AreaResize(nil);
+  FStart.Visible := PartCount = 0;
+end;
+
+{ From the Finder or the Explorer: a double-click on a part, or parts dropped on the window. }
+procedure TMainForm.FilesDropped(Sender: TObject; const AFiles: array of string);
+var
+  i: Integer;
+begin
+  for i := 0 to High(AFiles) do OpenLater(AFiles[i]);
+  // a question that's waiting for its answer goes first; the clock opens them after it
+  if Application.ModalLevel = 0 then OpenWaiting;
 end;
 
 procedure TMainForm.RefreshAllParts;
@@ -652,6 +868,7 @@ var
   m: TMenuItem;
   p: TPartWindow;
 begin
+  ShowStart;
   while FWindowMenu.Count > FWindowFixed do FWindowMenu.Items[FWindowFixed].Free;
   n := PartCount;
   if n = 0 then Exit;
@@ -771,22 +988,22 @@ end;
 procedure TMainForm.KonamiSpin(p: TPartWindow);
 var
   t: QWord;
-  y0: Double;
+  v0: TView;
 begin
   t := GetTickCount64;
-  y0 := p.View.Yaw;
+  v0 := p.View;
   p.Spinning := True;
   SetFpsText('60 fps (lying)');
   SetStatusText('Cheat activated. Full speed for three seconds.');
   while GetTickCount64 - t < 3000 do
   begin
-    p.View.Yaw := y0 + (GetTickCount64 - t) / 1000 * 240;
+    p.Turn(v0.Yaw + (GetTickCount64 - t) / 1000 * 240 - p.View.Yaw, 0);
     p.Redraw;
     p.Update;
     Application.ProcessMessages;
     if not p.Visible then Exit;
   end;
-  p.View.Yaw := y0;
+  p.View := v0;
   p.Spinning := False;
   p.Redraw;
   SetFpsText('60 fps (lying)');
@@ -806,6 +1023,10 @@ begin
   end;
   if Shift <> [] then Exit;
   case Key of
+    {$IFDEF DARWIN}
+    // the key a Mac calls delete is the one a PC calls Backspace
+    VK_BACK: begin RunCommand('Delete'); Key := 0; end;
+    {$ENDIF}
     VK_ADD, VK_OEM_PLUS: begin p.ZoomBy(1.25); Key := 0; end;
     VK_SUBTRACT, VK_OEM_MINUS: begin p.ZoomBy(0.8); Key := 0; end;
   end;
@@ -827,8 +1048,9 @@ begin
   try
     d.Filter := filter;
     d.DefaultExt := ext;
-    dir := IncludeTrailingPathDelimiter(GetUserDir) + 'Documents';
-    if DirectoryExists(dir) then d.InitialDir := dir else d.InitialDir := GetUserDir;
+    dir := FLastDir;
+    if (dir = '') or not DirectoryExists(dir) then dir := DocumentsDir;
+    d.InitialDir := dir;
     if ASave then
     begin
       d.FileName := ADefault;
@@ -844,6 +1066,8 @@ begin
     begin
       Result := d.FileName;
       if ASave and (ExtractFileExt(Result) = '') then Result := Result + '.' + ext;
+      // the samples stay as they are (on a Mac they're inside the app): the next Save suggests Documents
+      if not SameFileName(ExtractFilePath(Result), SamplesDir) then FLastDir := ExtractFilePath(Result);
     end;
   finally
     d.Free;

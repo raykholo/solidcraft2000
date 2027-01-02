@@ -120,7 +120,7 @@ Begin VB.MDIForm frmMain
          Tag             =   "Exit"
       End
       Begin VB.Menu mnuFileItem
-         Caption         =   "Show &all items"
+         Caption         =   "Show all i&tems"
          Index           =   10
          Tag             =   "More"
       End

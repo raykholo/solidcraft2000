@@ -10,15 +10,16 @@ interface
 
 uses uMesh;
 
+{ False, and LastFileError, if it can't be written. }
 function WriteStl(const t: TTriArray; n: Integer; const APath, ATitle: string): Boolean;
 
 implementation
 
-uses SysUtils, Classes, Math;
+uses Classes, Math, uModel;
 
 function WriteStl(const t: TTriArray; n: Integer; const APath, ATitle: string): Boolean;
 var
-  fs: TFileStream;
+  fs: TMemoryStream;
   i: Integer;
   mx, my, mz, nx, ny, nz: Double;
   hdr: array[0..79] of AnsiChar;
@@ -30,7 +31,9 @@ var
   var
     s: Single;
   begin
-    s := v;
+    // a sine that's zero comes out as 1E-16, and a different one on each kind of
+    // processor. Zero is zero: the same part is the same file everywhere.
+    if Abs(v) < 1E-9 then s := 0 else s := v;
     fs.WriteBuffer(s, 4);
   end;
 
@@ -46,15 +49,10 @@ begin
       my := Min(my, Min(Y1, Min(Y2, Y3)));
       mz := Min(mz, Min(Z1, Min(Z2, Z3)));
     end;
-  h := 'Binary STL from SolidCraft 98: ' + ATitle + ', mm';
+  h := 'Binary STL from SolidCraft 2000: ' + ATitle + ', mm';
   FillChar(hdr, SizeOf(hdr), ' ');
   Move(h[1], hdr, Min(80, Length(h)));
-  try
-    if FileExists(APath) then DeleteFile(APath);
-    fs := TFileStream.Create(APath, fmCreate);
-  except
-    Exit;
-  end;
+  fs := TMemoryStream.Create;
   try
     fs.WriteBuffer(hdr, 80);
     cnt := n;
@@ -70,7 +68,7 @@ begin
         PutS(X3 - mx); PutS(Y3 - my); PutS(Z3 - mz);
         fs.WriteBuffer(attr, 2);
       end;
-    Result := True;
+    Result := WriteWholeFile(fs, APath);
   finally
     fs.Free;
   end;

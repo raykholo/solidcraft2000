@@ -15,7 +15,7 @@ const
   FILLET_STEPS = 4;            // quarter-circle steps in a fillet's wireframe
   MAX_PATTERN_HOLES = MAX_PATTERN;
 
-  // colours as $RRGGBB
+  // colors as $RRGGBB
   COL_SKETCH = $0000C0;        // blue
   COL_SKETCH_USED = $80A0C0;   // faded, once a feature consumes it
   COL_SOLID = $000000;

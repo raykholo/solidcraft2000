@@ -12,6 +12,8 @@ unit uModel;
 
 interface
 
+uses Classes;
+
 const
   FILE_MAGIC = 'SC2K';
   FILE_MAGIC_98 = 'SC98';     // SolidCraft 98 parts: read, upgraded, never written
@@ -102,10 +104,16 @@ function SaveDesign(const d: TDesign; const APath: string): Boolean;
 { 0 ok, 1 not a part, 2 too new, 3 too old, 4 couldn't read, 5 converted
   from version 3 (say so). LastFileError has the message. }
 function LoadDesign(var d: TDesign; const APath: string): Integer;
+{ Why APath can't be opened, or written: which folder or file it is and what's
+  the matter with it. ASystem is the system's own words, for when both are there. }
+function OpenTrouble(const APath, ASystem: string): string;
+function SaveTrouble(const APath, ASystem: string): string;
+{ Writes the whole file. False, and LastFileError, if it can't. }
+function WriteWholeFile(ms: TMemoryStream; const APath: string): Boolean;
 
 implementation
 
-uses SysUtils, Classes, Math, LConvEncoding;
+uses SysUtils, Math, LConvEncoding;
 
 type
   TFix24 = array[0..23] of AnsiChar;
@@ -556,26 +564,61 @@ begin
   end;
 end;
 
-function SaveDesign(const d: TDesign; const APath: string): Boolean;
+function FolderOf(const APath: string): string;
+begin
+  Result := ExcludeTrailingPathDelimiter(ExtractFilePath(ExpandFileName(APath)));
+end;
+
+function OpenTrouble(const APath, ASystem: string): string;
 var
-  fs: TFileStream;
-  h: TFileHeader;
-  r: TFileFeature;
-  i, k: Integer;
+  name: string;
+begin
+  name := ExtractFileName(ExcludeTrailingPathDelimiter(APath));
+  if DirectoryExists(APath) then
+    Result := '"' + name + '" is a folder, not a part:' + LineEnding + APath
+  else if FileExists(APath) then
+    Result := '"' + name + '" is there, but it can''t be opened:' + LineEnding + APath + LineEnding + LineEnding +
+      'The system says: ' + ASystem
+  else if DirectoryExists(FolderOf(APath)) then
+    Result := 'There is no "' + name + '" in this folder:' + LineEnding + FolderOf(APath)
+  else
+    Result := '"' + name + '" can''t be opened, because this folder isn''t there:' + LineEnding + FolderOf(APath);
+end;
+
+function SaveTrouble(const APath, ASystem: string): string;
+var
+  name: string;
+begin
+  name := ExtractFileName(APath);
+  if not DirectoryExists(FolderOf(APath)) then
+    Result := '"' + name + '" was not saved, because this folder isn''t there:' + LineEnding + FolderOf(APath)
+  else
+    Result := '"' + name + '" was not saved. It can''t be written in this folder:' + LineEnding + FolderOf(APath) +
+      LineEnding + LineEnding + 'The system says: ' + ASystem;
+  Result := Result + LineEnding + LineEnding + 'Your part is still open.';
+end;
+
+function WriteWholeFile(ms: TMemoryStream; const APath: string): Boolean;
 begin
   Result := False;
   LastFileError := '';
   try
-    if FileExists(APath) and not DeleteFile(APath) then
-    begin
-      LastFileError := 'Permission denied' + LineEnding + '(While replacing the old file: ' + APath + ')';
-      Exit;
-    end;
-    fs := TFileStream.Create(APath, fmCreate);
+    ms.SaveToFile(APath);
+    Result := True;
   except
-    LastFileError := 'Path/File access error' + LineEnding + '(While creating the file: ' + APath + ')';
-    Exit;
+    on e: Exception do LastFileError := SaveTrouble(APath, e.Message);
   end;
+end;
+
+function SaveDesign(const d: TDesign; const APath: string): Boolean;
+var
+  fs: TMemoryStream;
+  h: TFileHeader;
+  r: TFileFeature;
+  i, k: Integer;
+begin
+  // put together in memory first, so a part is never left half written
+  fs := TMemoryStream.Create;
   try
     Move(FILE_MAGIC[1], h.Magic, 4);
     h.Version := SaveVersion(d);
@@ -596,7 +639,7 @@ begin
       for k := 1 to 3 do r.Reserved[k] := d.F[i].Reserved[k];
       fs.WriteBuffer(r, SizeOf(r));
     end;
-    Result := True;
+    Result := WriteWholeFile(fs, APath);
   finally
     fs.Free;
   end;
@@ -614,15 +657,18 @@ var
   r5: TFileFeature;
   r4: TFileFeatureV4;
   r3: TFileFeatureV3;
-  i, k, ver: Integer;
+  i, k, ver, got, whole: Integer;
   from98: Boolean;
 begin
   Upgraded98 := False;
   try
     fs := TFileStream.Create(APath, fmOpenRead or fmShareDenyNone);
   except
-    LastFileError := 'File not found: ' + APath;
-    Exit(4);
+    on e: Exception do
+    begin
+      LastFileError := OpenTrouble(APath, e.Message);
+      Exit(4);
+    end;
   end;
   try
     if fs.Read(h, SizeOf(h)) < 6 then
@@ -644,38 +690,41 @@ begin
     end;
     if ver > FILE_VERSION then
     begin
-      LastFileError := 'This file was saved by a newer version of SolidCraft.' + LineEnding + LineEnding +
-        'Please upgrade to SolidCraft 2000 Service Pack 1.';
+      LastFileError := '"' + APath + '" was saved by a newer version of SolidCraft.' + LineEnding + LineEnding +
+        'Help, SolidCraft Update looks for a newer SolidCraft 2000.';
       Exit(2);
     end;
     if ver < 3 then
     begin
-      LastFileError := 'This file was saved by an older version of SolidCraft.' + LineEnding + LineEnding +
+      LastFileError := '"' + APath + '" was saved by an older version of SolidCraft.' + LineEnding + LineEnding +
         'Versions before 3 are not supported. They never were.';
       Exit(3);
     end;
     NewDesign(d, FromFix(h.Title, 64));
+    got := 0;                         // how many features are there from end to end
     for i := 1 to MAX_FEATURES do
     begin
+      whole := 0;
       case ver of
         3: begin
              FillChar(r3, SizeOf(r3), 0);
-             fs.Read(r3, SizeOf(r3));
+             if fs.Read(r3, SizeOf(r3)) = SizeOf(r3) then whole := 1;
              FillChar(r5, SizeOf(r5), 0);
              r5.Kind := r3.Kind; r5.Name := r3.Name; r5.X := r3.X; r5.Y := r3.Y; r5.Z := r3.Z;
              r5.P1 := r3.P1; r5.P2 := r3.P2; r5.Ref := r3.Ref; r5.Suppressed := r3.Suppressed;
            end;
         4: begin
              FillChar(r4, SizeOf(r4), 0);
-             fs.Read(r4, SizeOf(r4));
+             if fs.Read(r4, SizeOf(r4)) = SizeOf(r4) then whole := 1;
              FillChar(r5, SizeOf(r5), 0);
              r5.Kind := r4.Kind; r5.Name := r4.Name; r5.X := r4.X; r5.Y := r4.Y; r5.Z := r4.Z;
              r5.P1 := r4.P1; r5.P2 := r4.P2; r5.Ref := r4.Ref; r5.Suppressed := r4.Suppressed; r5.P3 := r4.P3;
            end;
       else
         FillChar(r5, SizeOf(r5), 0);
-        fs.Read(r5, SizeOf(r5));
+        if fs.Read(r5, SizeOf(r5)) = SizeOf(r5) then whole := 1;
       end;
+      Inc(got, whole);
       d.F[i].Kind := r5.Kind;
       d.F[i].Name := FromFix(r5.Name, 24);
       d.F[i].X := r5.X; d.F[i].Y := r5.Y; d.F[i].Z := r5.Z;
@@ -686,13 +735,18 @@ begin
       if ver >= 5 then d.F[i].Info := FromFix(r5.Info, 32);
       for k := 1 to 3 do d.F[i].Reserved[k] := r5.Reserved[k];
     end;
+    if (h.Count > got) and (h.Count <= MAX_FEATURES) then
+    begin
+      LastFileError := '"' + APath + '" is cut short: it says it has ' + IntToStr(h.Count) + ' features, and ' + IntToStr(got) + ' are there.';
+      Exit(1);
+    end;
     d.Count := h.Count;
     if (d.Count < 0) or (d.Count > MAX_FEATURES) then d.Count := 0;
     for i := d.Count + 1 to MAX_FEATURES do d.F[i].Kind := FK_NONE;
     Upgraded98 := from98;
     if ver = 3 then
     begin
-      LastFileError := 'This file was saved by an older version of SolidCraft.' + LineEnding + LineEnding +
+      LastFileError := '"' + APath + '" was saved by an older version of SolidCraft.' + LineEnding + LineEnding +
         'It has been converted. Save it to keep the new format.' + LineEnding + '(This has never happened before.)';
       Exit(5);
     end;

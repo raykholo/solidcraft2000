@@ -192,17 +192,38 @@ Private mCount As Integer
 Private Const MAX_FIELDS As Integer = 8
 Private mValues(0 To MAX_FIELDS - 1) As Double
 Private mOK As Boolean
+Private mAgain As String           ' what the next box starts with instead of its defaults
 Private mMismatches As Integer     ' Turbo: how many type mismatches in a row
 
 Private Sub Form_Load()
     ClassicLook Me
 End Sub
 
+Public Sub StartOver()
+    mOK = False
+    mAgain = ""
+End Sub
+
+' Was it the numbers, after an OK, that were refused? Then the next box starts
+' with what was typed. False after Cancel, or when there was no box.
+Public Function Refused() As Boolean
+    Dim i As Integer
+    Refused = mOK
+    If mOK Then
+        mAgain = txtP(0).Text
+        For i = 1 To mCount - 1
+            mAgain = mAgain & "|" & txtP(i).Text
+        Next i
+    End If
+    mOK = False
+End Function
+
 ' Shows the dialog. Prompts and defaults are "|"-separated. True if OK.
 Public Function Ask(ByVal sTitle As String, ByVal sPrompts As String, ByVal sDefaults As String) As Boolean
     Dim p() As String, d() As String, i As Integer
     p = Split(sPrompts, "|")
-    d = Split(sDefaults, "|")
+    If Len(mAgain) > 0 Then d = Split(mAgain, "|") Else d = Split(sDefaults, "|")
+    mAgain = ""
     mCount = UBound(p) + 1
     If mCount > MAX_FIELDS Then mCount = MAX_FIELDS
     Caption = sTitle
@@ -284,7 +305,8 @@ Private Sub TypeMismatch(ByVal i As Integer)
     Dim t As String
     t = txtP(i).Text
     If Not Turbo Then
-        MsgBox "Run-time error '13':" & vbCrLf & vbCrLf & "Type mismatch", vbCritical, App.Title
+        MsgBox "Run-time error '13':" & vbCrLf & vbCrLf & "Type mismatch" & vbCrLf & vbCrLf & _
+            "(" & lblP(i).Caption & " wants a number, such as 25, or a sum, such as 80/2.)", vbCritical, App.Title
         SelectBox i
         Exit Sub
     End If

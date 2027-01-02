@@ -122,6 +122,7 @@ function WriteFlatDxf(const d: TDesign; b: Integer; const APath: string): Boolea
 var
   e, j, fl, rel: Integer;
   ox, oy, ux, uy, vx, vy, side, ua, ub, s, ba, wr, dr, t, r, k: Double;
+  ms: TMemoryStream;
 begin
   Result := False;
   t := d.F[b].P1; r := d.F[b].P2; k := d.F[b].P3;
@@ -169,12 +170,13 @@ begin
       end;
     end;
     gOut.Add('0'); gOut.Add('ENDSEC'); gOut.Add('0'); gOut.Add('EOF');
+    gOut.LineBreak := #13#10;
+    ms := TMemoryStream.Create;
     try
-      gOut.LineBreak := #13#10;
-      gOut.SaveToFile(APath);
-      Result := True;
-    except
-      Result := False;
+      gOut.SaveToStream(ms);
+      Result := WriteWholeFile(ms, APath);
+    finally
+      ms.Free;
     end;
   finally
     gOut.Free;
