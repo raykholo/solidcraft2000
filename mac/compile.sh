@@ -25,7 +25,7 @@ compile() {   # log, then what to compile
   fi
 }
 # the switches Lazarus's own lcl/interfaces/lcl.lpk uses for Cocoa
-compile "$D/program.txt" -dLCL -dLCLcocoa -dcocoa -dNoCarbon -gw3 \
+compile "$D/program.txt" -dLCL -dLCLcocoa -dcocoa -dNoCarbon \
   -k-weak_framework -kAppKit -k-weak_framework -kUserNotifications \
   "-Fu$L/lcl" "-Fu$L/lcl/widgetset" "-Fu$L/lcl/nonwin32" "-Fu$L/lcl/forms" "-Fi$L/lcl/include" \
   "-Fu$L/lcl/interfaces/cocoa" "-Fi$L/lcl/interfaces/cocoa" "-Fu$L/components/freetype" \
