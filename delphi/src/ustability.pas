@@ -6,7 +6,7 @@
   list and the open dialogs are all exactly as they were.
 
   Help, Install Stability Pack turns it off, and is remembered: one setting in
-  SolidCraft2000.ini in the user's config folder (the Windows version keeps
+  SolidCraft2000.ini (uSettings says where; the Windows version keeps
   it in the registry, where VB's SaveSetting puts it). It's off with --stable
   (or /STABLE), so nothing testing the program gets a surprise; --crashtest
   (or /CRASHTEST) brings the first one forward to ten seconds. }
@@ -26,25 +26,11 @@ function StabilityDue: Integer;
 
 implementation
 
-uses SysUtils, IniFiles;
+uses uSettings;
 
 var
   mSeconds, mDue: Integer;
   mOffThisRun: Boolean;
-
-function HasParam(const a, b: string): Boolean;
-var
-  i: Integer;
-begin
-  Result := False;
-  for i := 1 to ParamCount do
-    if (UpperCase(ParamStr(i)) = UpperCase(a)) or (UpperCase(ParamStr(i)) = UpperCase(b)) then Exit(True);
-end;
-
-function IniPath: string;
-begin
-  Result := IncludeTrailingPathDelimiter(GetAppConfigDir(False)) + 'SolidCraft2000.ini';
-end;
 
 procedure NextCrash;
 begin
@@ -53,39 +39,14 @@ begin
 end;
 
 function StabilityPackInstalled: Boolean;
-var
-  ini: TIniFile;
 begin
-  Result := False;
-  try
-    if not FileExists(IniPath) then Exit;
-    ini := TIniFile.Create(IniPath);
-    try
-      Result := ini.ReadString('Options', 'StabilityPack', '0') = '1';
-    finally
-      ini.Free;
-    end;
-  except
-    Result := False;
-  end;
+  Result := ReadSetting('Options', 'StabilityPack', '0') = '1';
 end;
 
 procedure SetStabilityPack(AOn: Boolean);
-var
-  ini: TIniFile;
 begin
-  try
-    ForceDirectories(ExtractFilePath(IniPath));
-    ini := TIniFile.Create(IniPath);
-    try
-      if AOn then ini.WriteString('Options', 'StabilityPack', '1')
-      else ini.WriteString('Options', 'StabilityPack', '0');
-    finally
-      ini.Free;
-    end;
-  except
-    // a read-only home folder: the pack lasts until you quit, which is the honest version
-  end;
+  if AOn then WriteSetting('Options', 'StabilityPack', '1')
+  else WriteSetting('Options', 'StabilityPack', '0');
   NextCrash;
 end;
 

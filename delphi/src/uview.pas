@@ -31,6 +31,8 @@ function RGBCol(rgb: LongWord): TColor;
 
 implementation
 
+uses uArt;
+
 function RGBCol(rgb: LongWord): TColor;
 begin
   Result := RGBToColor((rgb shr 16) and 255, (rgb shr 8) and 255, rgb and 255);
@@ -164,6 +166,7 @@ var
 
 begin
   ox := 40; oy := vh - 40;
+  PicFont(c, 9);
   c.Brush.Style := bsClear;
   Axis(25, 0, 0, clRed, 'X');
   Axis(0, 25, 0, $008000, 'Y');

@@ -42,21 +42,13 @@ key d
 sleep 1
 shot f05-nofloppy
 key Return
-key ctrl+o
-sleep 2
-type_ "$SAMPLES/Mounting Plate.sc98"
-sleep 1
-key Return
+open_path "$SAMPLES/Mounting Plate.sc98"
 sleep 3
 shot f06-opened
 key Return
 sleep 1
 shot f06b-upgraded
-key ctrl+o
-sleep 2
-type_ "$SAMPLES/Plate with holes.solidcraft"
-sleep 1
-key Return
+open_path "$SAMPLES/Plate with holes.solidcraft"
 sleep 3
 shot f07-imported
 key Return

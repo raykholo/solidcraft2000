@@ -6,13 +6,13 @@ unit uArt;
 
 interface
 
-uses Graphics, Controls, ImgList;
+uses Graphics, Controls, ImgList, uSettings;
 
 const
   APP_NAME = 'SolidCraft 2000';
   APP_EDITION = 'Delphi Edition';
   APP_BUILD = 'Build 2000.1122';
-  APP_VERSION = 'Version 1.2.0';
+  APP_VERSION = 'Version ' + APP_NUMBER;
 
   TEAL_DARK = $585000;         // RGB(0, 80, 88)
   TEAL_LIGHT = $B4AA78;        // RGB(120, 170, 180)
@@ -20,6 +20,11 @@ const
 
 var
   QB: array[0..15] of TColor;
+
+{ The font size for a picture drawn by hand, in points at 96 dots an inch,
+  whatever the system's text size is: the picture doesn't grow with it, so
+  neither may the words in it, or they'd be cut off. }
+procedure PicFont(c: TCanvas; APoints: Integer);
 
 function IconIndex(const AKey: string): Integer;
 { A 16 x 16 icon, s times the size; see-through pixels are clFuchsia. }
@@ -44,6 +49,11 @@ implementation
 uses Types;
 
 {$I icondata.inc}
+
+procedure PicFont(c: TCanvas; APoints: Integer);
+begin
+  c.Font.Height := -Round(APoints * 96 / 72);
+end;
 
 function IconIndex(const AKey: string): Integer;
 var
@@ -241,9 +251,9 @@ begin
   c.Font.Name := 'Arial';
   c.Font.Style := [fsBold];
   c.Font.Color := RGBToColor(200, 0, 0);
-  c.Font.Size := 11;
+  PicFont(c, 11);
   c.TextOut(cx - c.TextWidth(ALine1) div 2, cy - c.TextHeight(ALine1) + 1, ALine1);
-  c.Font.Size := 9;
+  PicFont(c, 9);
   c.TextOut(cx - c.TextWidth(ALine2) div 2, cy + 1, ALine2);
   c.Font.Style := [];
   c.Brush.Style := bsSolid;
@@ -272,10 +282,10 @@ begin
   c.Font.Name := 'Arial';
   c.Font.Style := [fsBold];
   c.Font.Color := RGBToColor(64, 32, 0);
-  c.Font.Size := 12;
+  PicFont(c, 12);
   s := 'Y2K';
   c.TextOut(cx - c.TextWidth(s) div 2, cy - c.TextHeight(s) + 3, s);
-  c.Font.Size := 6;
+  PicFont(c, 6);
   s := 'COMPLIANT*';
   c.TextOut(cx - c.TextWidth(s) div 2, cy + 2, s);
   c.Font.Style := [];

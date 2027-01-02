@@ -106,7 +106,7 @@ type
 
 implementation
 
-uses uArt;
+uses Math, uArt, uLook;
 
 const
   TREE_W = 170;
@@ -121,7 +121,7 @@ begin
   BevelOuter := bvRaised;
   BevelInner := bvRaised;
   BorderWidth := 1;
-  Color := clBtnFace;
+  Color := FACE_2000;
   ResetView(View);
   FBack := TBitmap.Create;
   FShaded := TBitmap.Create;
@@ -136,7 +136,9 @@ begin
 
   FTree := TTreeView.Create(Self);
   FTree.Parent := Self;
+  FTree.Color := clWhite; FTree.Font.Color := clBlack;
   FTree.ReadOnly := True;
+  FTree.Options := FTree.Options - [tvoThemedDraw];   // black on white, whatever the desktop's theme says
   FTree.HideSelection := False;
   FTree.ShowRoot := True;
   FTree.ScrollBars := ssAutoBoth;
@@ -156,6 +158,7 @@ begin
 
   FList := TListView.Create(Self);
   FList.Parent := Self;
+  FList.Color := clWhite; FList.Font.Color := clBlack;
   FList.ViewStyle := vsReport;
   FList.ReadOnly := True;
   FList.RowSelect := True;
@@ -163,7 +166,7 @@ begin
   FList.GridLines := True;
   with FList.Columns.Add do begin Caption := '#'; Width := 34; end;
   with FList.Columns.Add do begin Caption := 'Feature'; Width := 110; end;
-  with FList.Columns.Add do begin Caption := 'Type'; Width := 125; end;
+  with FList.Columns.Add do begin Caption := 'Type'; Width := Max(125, TextWide('Sketch (Rectangle)') + 24); end;
   with FList.Columns.Add do begin Caption := 'Parameters'; Width := 280; end;
   with FList.Columns.Add do begin Caption := 'Status'; Width := 170; end;
   FList.OnClick := @ListClick;
@@ -247,7 +250,7 @@ var
   i: Integer;
   col: TColor;
 begin
-  c.Brush.Color := clBtnFace;
+  c.Brush.Color := FACE_2000;
   c.FillRect(x, y, x + 16, y + 14);
   c.Pen.Color := clWhite; c.Line(x, y + 13, x, y); c.Line(x, y, x + 15, y);
   c.Pen.Color := clBlack; c.Line(x + 15, y, x + 15, y + 14); c.Line(x, y + 13, x + 16, y + 13);
@@ -288,6 +291,7 @@ begin
   PaintIcon(c, 'App', 2, 2);
   c.Brush.Style := bsClear;
   c.Font.Style := [fsBold];
+  PicFont(c, 9);
   if FActive then c.Font.Color := clWhite else c.Font.Color := $C8D0D4;
   c.TextOut(22, (CAPTION_H - c.TextHeight('Xy')) div 2, DocTitle(Slot));
   c.Brush.Style := bsSolid;
@@ -362,7 +366,7 @@ var
   i: Integer;
 begin
   c := FGrip.Canvas;
-  c.Brush.Color := clBtnFace;
+  c.Brush.Color := FACE_2000;
   c.FillRect(0, 0, 12, 12);
   for i := 0 to 2 do
   begin
@@ -427,6 +431,7 @@ begin
   c.Brush.Style := bsClear;
   c.Font.Style := [];
   c.Font.Color := $404040;
+  PicFont(c, 9);
   c.TextOut(6, 4, t);
   c.Brush.Style := bsSolid;
 end;

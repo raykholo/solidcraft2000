@@ -23,7 +23,7 @@ function NearestQB(r, g, b: Integer): Byte;
 
 implementation
 
-uses Classes, SysUtils, Graphics, uArt;
+uses Classes, Graphics, uArt, uModel;
 
 var
   Buf: array of Byte;
@@ -145,19 +145,15 @@ end;
 
 function GifSave(const APath: string): Boolean;
 var
-  fs: TFileStream;
+  ms: TMemoryStream;
 begin
   PutByte($3B);              // trailer
+  ms := TMemoryStream.Create;
   try
-    fs := TFileStream.Create(APath, fmCreate);
-    try
-      fs.WriteBuffer(Buf[0], Len);
-    finally
-      fs.Free;
-    end;
-    Result := True;
-  except
-    Result := False;
+    ms.WriteBuffer(Buf[0], Len);
+    Result := WriteWholeFile(ms, APath);
+  finally
+    ms.Free;
   end;
 end;
 

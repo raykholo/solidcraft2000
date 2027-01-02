@@ -17,7 +17,7 @@ drag 340 330 420 400 470 450
 shot a04-palette-dragged
 key Return
 sleep 1
-xdotool mousemove 350 300 keydown shift click 1 keyup shift
+xdotool mousemove 320 230 keydown shift click 1 keyup shift
 sleep 3
 shot a05-setup
 sleep 8

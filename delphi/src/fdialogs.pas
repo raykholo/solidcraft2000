@@ -30,7 +30,7 @@ procedure SplashProgress(f: TForm; const s: string);
 
 implementation
 
-uses LCLType, uDocs, uExpr, uArt, uModel;
+uses LCLType, Math, uDocs, uExpr, uArt, uModel, uLook, uMac;
 
 { ---- the number dialog ---- }
 
@@ -136,6 +136,7 @@ begin
   try
     prompts.StrictDelimiter := True; prompts.Delimiter := '|'; prompts.DelimitedText := APrompts;
     defaults.StrictDelimiter := True; defaults.Delimiter := '|'; defaults.DelimitedText := ADefaults;
+    Classic(f);
     f.Caption := ATitle;
     f.BorderStyle := bsDialog;
     f.Position := poMainFormCenter;
@@ -145,7 +146,7 @@ begin
     // the label column is as wide as its longest prompt
     lw := 190;
     for i := 0 to f.Count - 1 do
-      if f.Canvas.TextWidth(prompts[i]) + 8 > lw then lw := f.Canvas.TextWidth(prompts[i]) + 8;
+      lw := Max(lw, Ceil(TextWide(prompts[i]) / TextScale) + 8);
     ex := 14 + lw + 8;
     for i := 0 to f.Count - 1 do
     begin
@@ -170,6 +171,7 @@ begin
     b.SetBounds(ex + 34, y, 76, 26); b.OnClick := @f.HelpClick; b.TabOrder := f.Count + 2;
     f.ClientWidth := ex + 110 + 14;
     f.ClientHeight := y + 40;
+    FitToText(f);
     f.ActiveControl := f.Edits[0];
     f.Edits[0].SelectAll;
     Result := f.ShowModal = mrOk;
@@ -217,7 +219,7 @@ begin
   c.Brush.Color := $AA0000;
   c.FillRect(0, 0, ClientWidth, ClientHeight);
   c.Font.Name := 'Courier New';
-  c.Font.Size := 13;
+  PicFont(c, 13);
   c.Font.Style := [fsBold];
   y := ClientHeight div 2 - 160;
   if Scheduled then x := (ClientWidth - c.TextWidth(SchedLines[0])) div 2
@@ -259,7 +261,13 @@ begin
     f.Scheduled := AScheduled;
     f.BorderStyle := bsNone;
     f.SetBounds(0, 0, Screen.Width, Screen.Height);
+    {$IFDEF DARWIN}
+    // a Mac's full screen is a slow slide to another desktop, and a crash isn't slow
+    f.FormStyle := fsStayOnTop;
+    MacHideBars(True);
+    {$ELSE}
     f.WindowState := wsFullScreen;
+    {$ENDIF}
     f.Color := $AA0000;
     f.KeyPreview := True;
     f.OnPaint := @f.DoPaint;
@@ -267,6 +275,7 @@ begin
     f.OnClick := @f.DoClick;
     f.ShowModal;
   finally
+    MacHideBars(False);
     f.Free;
   end;
 end;
@@ -295,7 +304,7 @@ var
 begin
   // a 3 1/2" disk: blue body, metal shutter, white label
   c := Box.Canvas;
-  c.Brush.Color := clBtnFace; c.FillRect(0, 0, 48, 48);
+  c.Brush.Color := FACE_2000; c.FillRect(0, 0, Box.Width, Box.Height);
   c.Brush.Color := $802000; c.FillRect(4, 2, 45, 46);
   c.Brush.Color := $C0C0C0; c.FillRect(14, 2, 37, 17);
   c.Brush.Color := $404040; c.FillRect(28, 4, 33, 15);
@@ -373,6 +382,7 @@ var
 begin
   f := TFloppyForm.CreateNew(Application);
   try
+    Classic(f);
     f.Caption := 'Copying...';
     f.BorderStyle := bsDialog;
     f.Position := poMainFormCenter;
@@ -388,6 +398,7 @@ begin
     b.SetBounds(308, 110, 76, 26);
     f.Timer := TTimer.Create(f); f.Timer.Interval := 50; f.Timer.OnTimer := @f.DoTick;
     f.ShowWhat;
+    FitToText(f);
     f.ShowModal;
     Result := f.Finished;
   finally
@@ -415,9 +426,9 @@ begin
   c := Canvas;
   GradientV(c, 0, 0, ClientWidth, ClientHeight, $A00000, $200000);
   c.Brush.Style := bsClear;
-  c.Font.Style := [fsBold]; c.Font.Size := 11; c.Font.Color := clWhite;
+  c.Font.Style := [fsBold]; PicFont(c, 11); c.Font.Color := clWhite;
   c.TextOut(16, 12, 'SolidCraft 2000 Setup');
-  c.Font.Style := []; c.Font.Size := 9;
+  c.Font.Style := []; PicFont(c, 9);
   if Pct > 100 then s := 'Copying more than all of it...'
   else if Pct > 30 then s := 'A newer version exists. Copying the older one over it anyway...'
   else s := 'Checking for a newer version of MSCOMCTL.OCX...';
@@ -507,7 +518,7 @@ const
     'FILLETS', 'A QUARTER OF A CIRCLE, FOUR TIMES', '',
     'SHEET METAL', 'SOME ASSEMBLY REQUIRED', '',
     'PERSONALIZED MENUS', 'WE HID THIS LINE', '',
-    'ICONS', '16 COLOURS, TWENTY LEVELS OF UNDO', '',
+    'ICONS', '16 COLORS, TWENTY LEVELS OF UNDO', '',
     'FILE FORMAT', 'A PACKED RECORD, BYTE FOR BYTE', '',
     'QUALITY ASSURANCE', 'THE MACHINE SHOP', '',
     'SPECIAL THANKS', 'THE ONE PC NOBODY IS ALLOWED TO UPDATE', '',
@@ -557,7 +568,7 @@ begin
   c.Brush.Style := bsClear;
   c.Font.Name := 'Courier New';
   c.Font.Style := [fsBold];
-  c.Font.Size := 12;
+  PicFont(c, 12);
   for i := 0 to High(CreditLines) do
   begin
     y := Round(Scroll + i * 22);
@@ -568,7 +579,7 @@ begin
     end;
   end;
   // the sine scroller along the bottom
-  c.Font.Size := 14;
+  PicFont(c, 14);
   x := w - ((T * 4) mod (c.TextWidth(Msg) + w));
   for k := 1 to Length(Msg) do
   begin
@@ -683,6 +694,7 @@ var
 begin
   f := TPaletteForm.CreateNew(Application);
   try
+    Classic(f);
     f.Caption := 'Component Palette';
     f.BorderStyle := bsSizeToolWin;
     f.Position := poMainFormCenter;
@@ -691,7 +703,7 @@ begin
     tabs.Caption := '  Standard | Additional | SolidCraft | Samples'; tabs.Alignment := taLeftJustify;
     form := TPanel.Create(f); form.Parent := f; form.Align := alClient; form.BevelOuter := bvLowered;
     form.Color := clWhite;
-    l := TLabel.Create(f); l.Parent := form; l.SetBounds(10, 190, 400, 40); l.WordWrap := True;
+    l := TLabel.Create(f); l.Parent := form; l.AutoSize := False; l.SetBounds(10, 190, 400, 40); l.WordWrap := True;
     l.Caption := 'Drag the components anywhere you like. They do nothing. ' +
       'Neither did half the components you could buy in 1998.';
     for i := 0 to 2 do
@@ -715,6 +727,7 @@ begin
     b2.Cancel := True; b2.Default := True; b2.ModalResult := mrOk;
     b2.SetBounds(330, 226, 80, 26);
     f.ClientHeight := 290;
+    FitToText(f);
     f.ShowModal;
   finally
     f.Free;
@@ -735,6 +748,8 @@ type
 
 procedure TAboutForm.LogoPaint(Sender: TObject);
 begin
+  Logo.Canvas.Brush.Color := FACE_2000;
+  Logo.Canvas.FillRect(0, 0, Logo.Width, Logo.Height);
   GradientV(Logo.Canvas, 0, 0, 96, 96, TEAL_LIGHT, TEAL_DARK);
   DrawLogo2000(Logo.Canvas, 46, 36, 11, clWhite);
 end;
@@ -783,6 +798,9 @@ var
 {$ENDIF}
 begin
   Result := '65,536';
+  {$IFDEF DARWIN}
+  if MacMemory > 0 then Exit(FormatFloat('#,##0', MacMemory / 1024));
+  {$ENDIF}
   {$IFDEF WINDOWS}
   FillChar(m, SizeOf(m), 0);
   m.dwLength := SizeOf(m);
@@ -806,38 +824,66 @@ begin
   {$ENDIF}
 end;
 
+const
+  SYSTEM_NAME = {$IFDEF WINDOWS}'Windows'{$ELSE}{$IFDEF DARWIN}'macOS'{$ELSE}'Linux'{$ENDIF}{$ENDIF};
+  PRIVACY = 'Your parts stay on this computer. Once a day SolidCraft 2000 asks GitHub for the newest version number, ' +
+    'and sends nothing else.';
+
 procedure ShowAbout;
 var
   f: TAboutForm;
-  l: TLabel;
   b: TButton;
-  bev: TBevel;
+
+  function Words(x, y, w, h: Integer; const s: string): TLabel;
+  begin
+    Result := TLabel.Create(f);
+    Result.Parent := f;
+    Result.AutoSize := False;
+    Result.WordWrap := True;
+    Result.SetBounds(x, y, w, h);
+    // GTK drops empty lines, so a blank line gets a space in it
+    Result.Caption := StringReplace(s, LineEnding + LineEnding, LineEnding + ' ' + LineEnding, [rfReplaceAll]);
+  end;
+
+  procedure Line(y: Integer);
+  var
+    bev: TBevel;
+  begin
+    bev := TBevel.Create(f); bev.Parent := f; bev.Shape := bsTopLine; bev.SetBounds(16, y, 508, 2);
+  end;
+
 begin
   f := TAboutForm.CreateNew(Application);
   try
+    Classic(f);
     f.Caption := 'About ' + APP_NAME;
     f.BorderStyle := bsDialog;
     f.Position := poMainFormCenter;
-    f.ClientWidth := 520; f.ClientHeight := 330;
+    f.ClientWidth := 540; f.ClientHeight := 452;
     f.KeyPreview := True;
     f.OnKeyPress := @f.KeyPressed;
     f.Logo := TPaintBox.Create(f); f.Logo.Parent := f; f.Logo.SetBounds(16, 16, 96, 96);
     f.Logo.OnPaint := @f.LogoPaint; f.Logo.OnMouseDown := @f.LogoDown;
-    l := TLabel.Create(f); l.Parent := f; l.SetBounds(128, 14, 380, 30);
-    l.Font.Size := 16; l.Font.Style := [fsBold]; l.Caption := APP_NAME;
-    l := TLabel.Create(f); l.Parent := f; l.SetBounds(128, 48, 380, 20);
-    l.Caption := APP_VERSION + '  (' + APP_BUILD + ')';
-    l := TLabel.Create(f); l.Parent := f; l.AutoSize := False; l.SetBounds(128, 72, 380, 196);
-    l.Caption := APP_EDITION + LineEnding +
+    with Words(128, 14, 396, 30, APP_NAME) do
+    begin
+      Font.Size := 16;
+      Font.Style := [fsBold];
+    end;
+    Words(128, 48, 396, 20, APP_VERSION + '  (' + APP_BUILD + ')');
+    Words(128, 72, 396, 196, APP_EDITION + LineEnding +
       'Built with Object Pascal. Compiles in 0.4 seconds.' + LineEnding + '(It really does.)' + LineEnding + LineEnding +
       'This product is licensed to:' + LineEnding + '    Machine Shop, Back Office PC' + LineEnding + LineEnding +
-      {$IFDEF WINDOWS}'Physical memory available to Windows:'{$ELSE}'Physical memory available to Linux:'{$ENDIF} +
-      LineEnding + '    ' + MemoryKB + ' KB' + LineEnding + LineEnding + 'System stability:  Uptime: excellent';
-    bev := TBevel.Create(f); bev.Parent := f; bev.Shape := bsTopLine; bev.SetBounds(16, 274, 488, 2);
-    l := TLabel.Create(f); l.Parent := f; l.AutoSize := False; l.SetBounds(16, 284, 390, 40); l.WordWrap := True;
-    l.Caption := 'Warning: this computer program is protected by a sense of humour.';
+      'Physical memory available to ' + SYSTEM_NAME + ':' +
+      LineEnding + '    ' + MemoryKB + ' KB' + LineEnding + LineEnding + 'System stability:  Uptime: excellent');
+    Line(276);
+    Words(16, 286, 508, 20, 'MIT License. Credits: SolidCraft 2000 and SolidCraft 98 contributors.');
+    Words(16, 308, 508, 20, 'SolidCraft 2000 is a parody. It is not affiliated with SolidCraft.');
+    Words(16, 334, 508, 54, PRIVACY);
+    Line(394);
+    Words(16, 404, 400, 40, 'Warning: this computer program is protected by a sense of humor.');
     b := TButton.Create(f); b.Parent := f; b.Caption := 'OK'; b.Default := True; b.Cancel := True;
-    b.ModalResult := mrOk; b.SetBounds(420, 288, 84, 28);
+    b.ModalResult := mrOk; b.SetBounds(440, 408, 84, 28);
+    FitToText(f);
     f.ShowModal;
   finally
     f.Free;
@@ -868,9 +914,9 @@ begin
   GradientH(c, 0, 0, w, BAND_H - 1, TEAL_DARK, TEAL_LIGHT);
   DrawLogo2000(c, 62, 34, 15, clWhite);
   c.Brush.Style := bsClear;
-  c.Font.Name := 'Arial'; c.Font.Style := [fsBold]; c.Font.Size := 24; c.Font.Color := clWhite;
+  c.Font.Name := 'Arial'; c.Font.Style := [fsBold]; PicFont(c, 24); c.Font.Color := clWhite;
   c.TextOut(138, 14, 'SolidCraft');
-  c.Font.Name := 'Arial Black'; c.Font.Size := 34; c.Font.Color := RGBToColor(255, 236, 140);
+  c.Font.Name := 'Arial Black'; PicFont(c, 34); c.Font.Color := RGBToColor(255, 236, 140);
   c.TextOut(136, 44, '2000');
   DrawStarburst(c, 382, 50, 44, 'NEW!', 'Fillets!');
   // the thin bar under the band, with a lighter stretch that moves a step each time something loads
@@ -878,17 +924,19 @@ begin
   x := (BarPos * 37) mod w;
   GradientH(c, x, BAND_H, 60, 5, clWhite, TEAL_LIGHT);
   c.Brush.Style := bsClear;
-  c.Font.Name := 'Arial'; c.Font.Style := [fsBold]; c.Font.Size := 10; c.Font.Color := RGBToColor(0, 56, 64);
+  c.Font.Name := 'Arial'; c.Font.Style := [fsBold]; PicFont(c, 10); c.Font.Color := RGBToColor(0, 56, 64);
   c.TextOut(18, 130, APP_EDITION);
-  c.Font.Style := []; c.Font.Size := 8; c.Font.Color := RGBToColor(64, 64, 64);
+  c.Font.Style := []; PicFont(c, 8); c.Font.Color := RGBToColor(64, 64, 64);
   c.TextOut(18, 148, 'Built on 98 technology');
   c.TextOut(18, 236, APP_VERSION + '  ' + APP_BUILD);
   c.TextOut(18, 252, 'Copyright (C) 1998-2000 SolidCraft Software. Made with Line and Ellipse.');
   c.Font.Color := clBlack;
   c.TextOut(18, 197, Msg);
   DrawY2KBadge(c, 392, 196, 32);
-  c.Font.Name := 'Arial'; c.Font.Style := []; c.Font.Size := 7; c.Font.Color := RGBToColor(96, 96, 96);
+  c.Brush.Style := bsClear;       // the badge left its gold in the brush
+  c.Font.Name := 'Arial'; c.Font.Style := []; PicFont(c, 7); c.Font.Color := RGBToColor(96, 96, 96);
   c.TextOut(300, 266, '* tested until 19 January 2038');
+  c.Brush.Style := bsClear;       // only the edge
   c.Pen.Color := RGBToColor(64, 64, 64);
   c.Rectangle(0, 0, w, ClientHeight);
   c.Brush.Style := bsSolid;

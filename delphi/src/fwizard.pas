@@ -17,7 +17,7 @@ function RunBendTableWizard: Boolean;
 implementation
 
 uses Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, Graphics,
-  uModel, uDocs, uArt, uSheet, fDialogs;
+  uModel, uDocs, uArt, uSheet, uLook, fDialogs;
 
 type
   TWizardForm = class(TForm)
@@ -51,32 +51,34 @@ type
 constructor TWizardForm.CreateWizard(AOwner: TComponent; const ACaption: string);
 begin
   inherited CreateNew(AOwner);
+  Classic(Self);
   Caption := ACaption;
   BorderStyle := bsDialog;
   Position := poMainFormCenter;
-  ClientWidth := 500; ClientHeight := 340;
-  Color := FACE_2000;
-  Side := TPaintBox.Create(Self); Side.Parent := Self; Side.SetBounds(0, 0, 150, 292);
+  ClientWidth := 500; ClientHeight := 366;
+  Side := TPaintBox.Create(Self); Side.Parent := Self; Side.SetBounds(0, 0, 150, 318);
   Side.OnPaint := @SidePaint;
   Title := TLabel.Create(Self); Title.Parent := Self; Title.SetBounds(166, 14, 318, 40);
   Title.AutoSize := False; Title.WordWrap := True; Title.Font.Style := [fsBold]; Title.Font.Size := 11;
-  Body := TLabel.Create(Self); Body.Parent := Self; Body.SetBounds(166, 62, 318, 160);
+  Body := TLabel.Create(Self); Body.Parent := Self; Body.SetBounds(166, 58, 318, 190);
   Body.AutoSize := False; Body.WordWrap := True;
-  OptA := TRadioButton.Create(Self); OptA.Parent := Self; OptA.SetBounds(180, 226, 290, 22);
-  OptB := TRadioButton.Create(Self); OptB.Parent := Self; OptB.SetBounds(180, 252, 290, 22);
+  OptA := TRadioButton.Create(Self); OptA.Parent := Self; OptA.SetBounds(180, 252, 290, 22);
+  OptB := TRadioButton.Create(Self); OptB.Parent := Self; OptB.SetBounds(180, 278, 290, 22);
   OptA.OnClick := @OptClick; OptB.OnClick := @OptClick;
   Lst := TListBox.Create(Self); Lst.Parent := Self; Lst.SetBounds(166, 120, 318, 140);
+  Lst.Font.Color := clDefault;        // black, and white where it's picked
   Lst.OnClick := @ListClick; Lst.OnDblClick := @ListDbl;
-  Bar := TPaintBox.Create(Self); Bar.Parent := Self; Bar.SetBounds(166, 240, 318, 18);
+  Bar := TPaintBox.Create(Self); Bar.Parent := Self; Bar.SetBounds(166, 266, 318, 18);
   Bar.OnPaint := @BarPaint;
-  BtnAdv := TButton.Create(Self); BtnAdv.Parent := Self; BtnAdv.SetBounds(166, 302, 90, 26);
+  BtnAdv := TButton.Create(Self); BtnAdv.Parent := Self; BtnAdv.SetBounds(166, 328, 90, 26);
   BtnAdv.Caption := '&Advanced...';
-  BtnBack := TButton.Create(Self); BtnBack.Parent := Self; BtnBack.SetBounds(258, 302, 74, 26);
+  BtnBack := TButton.Create(Self); BtnBack.Parent := Self; BtnBack.SetBounds(258, 328, 74, 26);
   BtnBack.Caption := '< &Back'; BtnBack.OnClick := @BackClick;
-  BtnNext := TButton.Create(Self); BtnNext.Parent := Self; BtnNext.SetBounds(336, 302, 74, 26);
+  BtnNext := TButton.Create(Self); BtnNext.Parent := Self; BtnNext.SetBounds(336, 328, 74, 26);
   BtnNext.Caption := '&Next >'; BtnNext.Default := True; BtnNext.OnClick := @NextClick;
-  BtnCancel := TButton.Create(Self); BtnCancel.Parent := Self; BtnCancel.SetBounds(414, 302, 74, 26);
+  BtnCancel := TButton.Create(Self); BtnCancel.Parent := Self; BtnCancel.SetBounds(414, 328, 74, 26);
   BtnCancel.Caption := 'Cancel'; BtnCancel.Cancel := True; BtnCancel.OnClick := @CancelClick;
+  FitToText(Self);
 end;
 
 procedure TWizardForm.SidePaint(Sender: TObject);
@@ -87,25 +89,25 @@ begin
   GradientV(c, 0, 0, Side.Width, Side.Height, TEAL_LIGHT, TEAL_DARK);
   DrawLogo2000(c, 70, 70, 15, clWhite);
   c.Brush.Style := bsClear;
-  c.Font.Name := 'Arial'; c.Font.Style := [fsBold]; c.Font.Size := 13; c.Font.Color := clWhite;
+  c.Font.Name := 'Arial'; c.Font.Style := [fsBold]; PicFont(c, 13); c.Font.Color := clWhite;
   c.TextOut(14, 170, SideText1);
   if SideBig then
   begin
-    c.Font.Name := 'Arial Black'; c.Font.Size := 20; c.Font.Color := RGBToColor(255, 236, 140);
+    c.Font.Name := 'Arial Black'; PicFont(c, 20); c.Font.Color := RGBToColor(255, 236, 140);
     c.TextOut(14, 190, '2000');
-    c.Font.Name := 'Arial'; c.Font.Style := []; c.Font.Size := 8; c.Font.Color := clWhite;
+    c.Font.Name := 'Arial'; c.Font.Style := []; PicFont(c, 8); c.Font.Color := clWhite;
     c.TextOut(14, 228, SideText2);
     DrawY2KBadge(c, 128, 258, 24);
   end
   else
   begin
     c.TextOut(14, 192, 'Wizard');
-    c.Font.Style := []; c.Font.Size := 8;
+    c.Font.Style := []; PicFont(c, 8);
     c.TextOut(14, 228, SideText2);
   end;
   c.Brush.Style := bsSolid;
   c.Pen.Color := clGray;
-  c.Line(0, 292, 500, 292);
+  c.Line(0, Side.Height - 1, Side.Width, Side.Height - 1);
 end;
 
 procedure TWizardForm.BarPaint(Sender: TObject);
@@ -368,7 +370,7 @@ function TBendForm.MaterialName(m: Integer): string;
 begin
   case m of
     0: Result := 'Mild steel';
-    1: Result := 'Aluminium 5052';
+    1: Result := 'Aluminum 5052';
     2: Result := 'Stainless steel 304';
     3: Result := 'Copper';
   else
@@ -489,8 +491,8 @@ begin
          ShowSummary;
        end;
   end;
-  if Page < LAST_BEND_PAGE then Body.Height := 56 else Body.Height := 200;
-  Lst.Top := 126; Lst.Height := 160;
+  if Page < LAST_BEND_PAGE then Body.Height := Round(88 * TextScale) else Body.Height := Round(200 * TextScale);
+  Lst.Top := Round(150 * TextScale); Lst.Height := Round(158 * TextScale);
   FocusNext;
 end;
 

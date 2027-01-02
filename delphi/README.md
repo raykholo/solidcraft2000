@@ -1,8 +1,8 @@
 # SolidCraft 2000 Delphi Edition
 
-SolidCraft 2000 1.2 in Object Pascal, built with Free Pascal and Lazarus: the
-Delphi 5 way, with real widgets, and one source for Windows (and ReactOS),
-64-bit PC Linux and the Raspberry Pi 1 and up. The same features as the Visual
+SolidCraft 2000 1.3 in Object Pascal, built with Free Pascal and Lazarus: the
+Delphi 5 way, with real widgets, and one source for the Mac, Windows (and
+ReactOS), 64-bit PC Linux, and the Raspberry Pi, from the first one on. The same features as the Visual
 Basic version of SolidCraft 2000 (all but the remote control), the same grey-teal
 window, and the same `.sc2` files byte for byte.
 
@@ -11,8 +11,13 @@ window, and the same `.sc2` files byte for byte.
 > Delphi Edition of SolidCraft 98 with everything SolidCraft 2000 added put in.
 > The [main README](../README.md) tells it properly.
 
-Download `SolidCraft2000-Delphi-1.2.zip` from the
-[Releases page](https://github.com/raykholo/solidcraft2000/releases). It has
+For a Mac with macOS 11 or newer (Apple silicon or Intel), download
+`SolidCraft2000-1.3.0-macos-universal.dmg` from the
+[Releases page](https://github.com/raykholo/solidcraft2000/releases) and drag
+SolidCraft 2000 to Applications. The first time, open it once, then System
+Settings > Privacy & Security > Open Anyway. [mac/](../mac/README.md) makes it.
+
+For everything else, download `SolidCraft2000-Delphi-1.3.0.zip`. It has
 `SolidCraft2000.exe` for Windows, `sc2000-x86_64` for Linux and `sc2000-pi` for
 the Pi, and the samples. The Linux ones need GTK 2 (`sudo apt install
 libgtk2.0-0`). Every build on the
@@ -48,6 +53,21 @@ floppies, Publish to Web, DLL Hell, the Y2K bug) and everything new in 2000:
   `.sc2`. SolidCraft designs open with their fillets and chamfers, when those
   take whole sides, as SolidCraft 2000's do.
 
+## New in 1.3
+
+- **The Mac.** The menu bar, Cmd, About, and Quit are where a Mac has them, and a
+  double-click on a `.sc2` or `.sc98` part opens it.
+- **The first minute**: an empty window offers a new part, a sample part, and
+  Open. The window fits the screen, and comes back where you left it. Save and
+  Export suggest your Documents folder, and it's made if it isn't there.
+- **SolidCraft Update** (Help) asks GitHub for the newest version number. By
+  itself it looks once a day, and says something only if there is a newer one.
+  Take the check out of its box and it doesn't look at all.
+- **Errors say which file and which folder**, what happened, and offer another
+  one. A part is put together in memory before it's written, and one that was cut
+  short is refused, with the reason.
+- **The same look on a dark desktop**, and dialogs that grow with bigger text.
+
 ## What it can't do yet
 
 - **The remote control.** `/REMOTE` and its TCP port 9898 are the Windows
@@ -59,8 +79,9 @@ floppies, Publish to Web, DLL Hell, the Y2K bug) and everything new in 2000:
   to do it; Lazarus can't open a menu from code on GTK. Choose it, then open the
   menu again: everything is there. Use anything and the menus go short again.
 - **The Stability Pack's registry key.** It's one line in `SolidCraft2000.ini` in
-  your config folder (`~/.config/SolidCraft2000/` on Linux), because VB's
-  `SaveSetting` is VB's.
+  your config folder (`~/.config/SolidCraft 2000/` on Linux, `~/Library/Application
+  Support/SolidCraft 2000/` on a Mac), because VB's `SaveSetting` is VB's. The
+  window's place and SolidCraft Update's setting are in the same file.
 - **Fillets and chamfers on upright edges**, or on part of a circle: they wait
   for SolidCraft XP, in the timeline, as in the VB version.
 - **A real sheet metal engine.** It is the reference engine: one bend per edge
@@ -85,18 +106,23 @@ floppies, Publish to Web, DLL Hell, the Y2K bug) and everything new in 2000:
 | `src/ustability.pas`, `uadaptive.pas` | the blue screen's schedule and the Stability Pack; Personalized Menus |
 | `src/ucommands.pas` | every command, one copy each |
 | `src/fmain.pas`, `fpart.pas`, `fdialogs.pas`, `fwizard.pas` | the windows, built in code; the two wizards |
+| `src/version.inc` | the version number, the one place it's written down |
+| `src/usettings.pas`, `ulook.pas` | the settings file and the folders; the look of 2000 on any desktop, and bigger text |
+| `src/uupdate.pas`, `fupdate.pas` | SolidCraft Update: the question to GitHub, and its window |
+| `src/umac.pas`, `uproof.pas` | what only a Mac has; a picture of its own window, for the tests |
 | `src/uart.pas`, `icondata.inc` | icons (from `tools/mkicons.py`), gradients, the 2000 logo, the starburst, and the Y2K sticker |
 | `tests/` | `coretest.pas` and the screen tests |
 
 ## Build
 
-With Lazarus installed, on any of the three:
+With Lazarus installed, on any of them:
 
     lazbuild SolidCraft2000.lpi                      # build/SolidCraft2000
     lazbuild --build-mode=Debug SolidCraft2000.lpi   # with range checks and line numbers
 
 The release downloads are built by GitHub (`.github/workflows/editions.yml`):
-Linux and Windows on its runners, the Pi in an emulated Raspberry Pi OS. By hand:
+Linux and Windows on its runners, the Pi in an emulated Raspberry Pi OS. The Mac
+app and its disk image have their own (`.github/workflows/mac.yml`). By hand:
 
 - Linux: `./build.sh`, in the `sc2000-lz-x86` image (Ubuntu 22.04, FPC 3.2.2,
   Lazarus 2.2).
@@ -104,7 +130,8 @@ Linux and Windows on its runners, the Pi in an emulated Raspberry Pi OS. By hand
   (Raspberry Pi OS bullseye, Lazarus 2.0). Output: `build/arm/SolidCraft2000`.
 - Windows: Lazarus 3.6, 32-bit, `lazbuild SolidCraft2000.lpi`. The EXE goes in
   `build/win/` for packing.
-- `./mkdist.sh` packs all three into `dist/`.
+- Mac: the scripts in [mac/](../mac/README.md), with Lazarus 4.8 and FPC 3.2.4.
+- `./mkdist.sh` packs the other three into `dist/`.
 
 The images are made from `containers/` with `containers/build.sh` (podman; the
 ARM one needs qemu-user-static on a PC).
@@ -118,7 +145,9 @@ Run from `delphi/`; the samples are in `../samples`.
 
 `coretest` reads every sample, writes it back and compares the bytes, builds a
 filleted block, a chamfered one, a bolt circle, a boss on a side face, and a
-sheet metal tray, and checks that every mesh is closed and faces outward.
+sheet metal tray, and checks that every mesh is closed and faces outward. It also
+compares version numbers. It tries files that can't be opened or saved. No
+test needs a network.
 
 The screen tests run the program on a virtual screen and leave screenshots in
 `tests/out`: `ui-basic` (a box with a hole, shaded), `ui-2000` (a fillet, a hole
@@ -129,3 +158,10 @@ sure?", a base flange, an edge flange, a flat pattern), `ui-2000-misc`
 (Personalized Menus, the Upgrade Wizard, the Stability Pack), `ui-crash` (start
 with `--crashtest`: the blue screen), and SolidCraft 98's: `ui-turbo`,
 `ui-about`, `ui-files`, `ui-misc` (run with `--y2ktest` and wait a minute for Y2K).
+
+New in 1.3: `ui-first` (run with `FIRST=1`: an account with nothing in it, every
+suggestion taken from New to an STL, and the window back in its place),
+`ui-errors` (start with a part that isn't there, such as `/home/nobody/gone.sc2`),
+and `ui-update` (run with `SC2000_UPDATE_TEST=v1.10.0`, which is the answer, or
+with `offline`). Any of them with `GTK2_RC_FILES=$PWD/tests/dark/gtkrc` runs on a
+dark desktop with text at 125 %, and has to look the same.

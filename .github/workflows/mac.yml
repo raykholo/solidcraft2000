@@ -1,0 +1,133 @@
+name: Mac
+
+# Builds the Delphi Edition for the Mac: once on Apple silicon and once on Intel,
+# compares the files both write byte for byte, joins them into one app, and makes
+# the disk image and the Homebrew cask. Then it installs the app from the image on
+# a fresh Mac, uses it, and takes pictures.
+# Run it by hand with a release tag (such as v1.3.0) to attach the disk image and
+# the cask to that release.
+
+on:
+  push:
+    branches: ["**"]
+    paths: ["delphi/**", "mac/**", "samples/**", "LICENSE", "NOTICE", ".github/workflows/mac.yml"]
+  pull_request:
+    paths: ["delphi/**", "mac/**", "samples/**", "LICENSE", "NOTICE", ".github/workflows/mac.yml"]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Attach the disk image to this release tag (blank: don't)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cpu: aarch64, runner: macos-15 }
+          - { cpu: x86_64, runner: macos-15-intel }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - name: The downloads, from the cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/tools/fpc.dmg
+            build/tools/lazarus.tar.gz
+          key: mac-tools-${{ hashFiles('mac/tools.sh') }}
+      - name: Get Free Pascal and Lazarus (pinned by version and SHA-256)
+        timeout-minutes: 20
+        run: mac/tools.sh build/tools
+      - name: Compile, and run the core tests (files byte for byte, versions, closed meshes)
+        run: mac/compile.sh ${{ matrix.cpu }} build/tools
+      - name: Pack
+        run: tar -cf ${{ matrix.cpu }}.tar -C build/mac ${{ matrix.cpu }}/SolidCraft2000 ${{ matrix.cpu }}/core
+      - uses: actions/upload-artifact@v7
+        with: { name: "mac-program-${{ matrix.cpu }}", path: "${{ matrix.cpu }}.tar" }
+
+  image:
+    needs: compile
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - uses: actions/download-artifact@v8
+        with: { pattern: mac-program-*, path: art, merge-multiple: true }
+      - name: Unpack
+        run: |
+          mkdir -p build/mac
+          for cpu in aarch64 x86_64; do tar -xf art/$cpu.tar -C build/mac; done
+      - name: Both chips write the same files, byte for byte
+        run: |
+          ls build/mac/aarch64/core | wc -l
+          test "$(ls build/mac/aarch64/core | wc -l)" -ge 20
+          diff -r build/mac/aarch64/core build/mac/x86_64/core
+      - name: The app (universal, signed ad hoc)
+        run: mac/bundle.sh
+      - name: The disk image
+        run: |
+          python3 -m pip install --quiet --require-hashes --only-binary :all: -r mac/requirements.txt
+          mac/image.sh
+      - name: Look into the disk image
+        run: mac/check-image.sh
+      - name: The Homebrew cask
+        run: mac/cask.sh
+      - name: Checksum
+        working-directory: build/mac
+        run: shasum -a 256 SolidCraft2000-*-macos-universal.dmg | tee SHA256SUMS-mac.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac-image
+          if-no-files-found: error
+          path: |
+            build/mac/SolidCraft2000-*-macos-universal.dmg
+            build/mac/SHA256SUMS-mac.txt
+      - uses: actions/upload-artifact@v7
+        with: { name: mac-cask, path: build/mac/solidcraft2000.rb, if-no-files-found: error }
+
+  # a Mac that has never seen the program, or its compiler
+  look:
+    needs: image
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, name: mac-pictures, mode: all }
+          - { runner: macos-15-intel, name: mac-pictures-intel, mode: --start-only }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: mac-image, path: image }
+      - name: Install it from the disk image, use it, and take pictures
+        run: |
+          (cd image && shasum -a 256 -c SHA256SUMS-mac.txt)
+          mac/look.sh image/SolidCraft2000-*-macos-universal.dmg pictures ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "${{ matrix.name }}", path: pictures, if-no-files-found: error }
+
+  attach:
+    if: github.event_name == 'workflow_dispatch' && inputs.release != ''
+    needs: look
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { pattern: "mac-{image,cask}", path: art, merge-multiple: true }
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release }}
+        run: gh release upload "$TAG" art/* --clobber --repo "$GITHUB_REPOSITORY"

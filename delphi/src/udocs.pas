@@ -41,6 +41,10 @@ function FileTitle(const APath: string): string;
 { VB's MsgBox, with the same flags and answers. }
 function MsgBox(const APrompt: string; AFlags: Integer = MB_OK; const ATitle: string = 'SolidCraft 2000'): Integer;
 
+{ Something's wrong, and here is the button that helps. True if it was pressed;
+  the other one is Cancel. }
+function AskFix(const APrompt, AButton: string; const ATitle: string = 'SolidCraft 2000'): Boolean;
+
 function LedDigits: string;
 function OrbitFrameInterval: Double;
 procedure InitClock;
@@ -65,7 +69,7 @@ function CanRedo(slot: Integer): Boolean;
 
 implementation
 
-uses SysUtils, DateUtils, Forms, LCLType;
+uses SysUtils, DateUtils, Forms, Controls, Dialogs, LCLType;
 
 var
   Untitled: Integer;
@@ -136,6 +140,11 @@ begin
   end;
   if AFlags and MB_DEFBUTTON2 <> 0 then f := f or LCLType.MB_DEFBUTTON2;
   Result := Application.MessageBox(PChar(APrompt), PChar(ATitle), f);
+end;
+
+function AskFix(const APrompt, AButton: string; const ATitle: string): Boolean;
+begin
+  Result := QuestionDlg(ATitle, APrompt, mtWarning, [mrYes, AButton, 'IsDefault', mrCancel, 'Cancel', 'IsCancel'], 0) = mrYes;
 end;
 
 function LedDigits: string;
