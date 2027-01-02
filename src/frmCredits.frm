@@ -66,7 +66,7 @@ Private Sub Form_Load()
         "FILLETS|A QUARTER OF A CIRCLE, FOUR TIMES||" & _
         "SHEET METAL|SOME ASSEMBLY REQUIRED||" & _
         "PERSONALIZED MENUS|WE HID THIS LINE||" & _
-        "ICONS|16 COLOURS, NO UNDO||" & _
+        "ICONS|16 COLORS, NO UNDO||" & _
         "FILE FORMAT|PUT #1, , DESIGN||" & _
         "QUALITY ASSURANCE|THE MACHINE SHOP||" & _
         "SOUND|THE HARD DISK, SEEKING||" & _

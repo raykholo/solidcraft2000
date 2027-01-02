@@ -607,6 +607,10 @@ Private Function PictureReadOut(f As Form) As String
         PictureReadOut = "A picture of Cal, the caliper assistant."
     Case "frmSplash"
         PictureReadOut = "The SolidCraft 2000 splash screen."
+    Case "frmTrouble"
+        PictureReadOut = "A picture: a warning sign."
+    Case "frmUpdate"
+        PictureReadOut = "A picture: the SolidCraft 2000 logo."
     Case "frmModem"
         PictureReadOut = "A picture: two computers and the telephone line between them. The modem is making the noise."
     End Select
@@ -862,6 +866,7 @@ Private Function DescribeMain() As String
         End If
     Next f
     If nParts = 0 Then r = r & "No part windows are open." & vbCrLf
+    If StartPageOpen Then r = r & DescribeForm(frmStart, False, "The start page fills the main window:")
     r = r & "Status bar: " & StatusText("msg") & IIf(Len(StatusText("fps")), "   (" & StatusText("fps") & ")", "") & "   Clock: " & StatusText("clock") & vbCrLf
     DescribeMain = r
 End Function

@@ -560,11 +560,16 @@ Private Sub FoldUnfold(p As frmPart)
     Docs(d).Features(j).Info = FileTitle(sPath) & ".DXF"
     DocDirty(d) = True
     p.RefreshAll False
-    If WriteFlatDxf(Docs(d), b, sPath) Then
-        MsgBox "Flat pattern saved as" & vbCrLf & sPath & vbCrLf & vbCrLf & _
-            "The file name is 8.3, for the nesting software in the shop, which runs on DOS.", vbInformation, App.Title
-        frmMain.SetStatus "Unfolded. Flat pattern saved as " & sPath
-    End If
+    Do Until WriteFlatDxf(Docs(d), b, sPath)
+        If Not CantSave(sPath, "the flat pattern") Then Exit Sub
+        sPath = frmMain.AskFileName(True, FreeFileName("", FileTitle(sPath), "DXF"), "Drawing Exchange Files (*.dxf)|*.dxf", "dxf")
+        If Len(sPath) = 0 Then Exit Sub
+        Docs(d).Features(j).Info = FileTitle(sPath) & ".DXF"
+        p.RefreshNames
+    Loop
+    MsgBox "Flat pattern saved as" & vbCrLf & sPath & vbCrLf & vbCrLf & _
+        "The file name is 8.3, for the nesting software in the shop, which runs on DOS.", vbInformation, App.Title
+    frmMain.SetStatus "Unfolded. Flat pattern saved as " & sPath
 End Sub
 
 ' MOUNTI~1.DXF, next to the part (or in My Documents if it's never been
@@ -574,8 +579,7 @@ Private Function FlatPatternPath(ByVal d As Integer) As String
     If Len(DocPath(d)) Then
         sDir = Left$(DocPath(d), InStrRev(DocPath(d), "\"))
     Else
-        sDir = Environ$("USERPROFILE") & "\Documents\"
-        If Not FolderExists(sDir) Then sDir = App.Path & "\"
+        sDir = MyDocuments() & "\"
     End If
     For k = 1 To Len(RTrim$(Docs(d).Title))
         c = UCase$(Mid$(Docs(d).Title, k, 1))
@@ -650,9 +654,8 @@ Private Function WriteFlatDxf(d As TDesign, ByVal b As Integer, ByVal sPath As S
     WriteFlatDxf = True
     Exit Function
 Failed:
+    SaveWhy = Err.Description
     If fh <> 0 Then Close #fh
-    MsgBox "Run-time error '" & Err.Number & "':" & vbCrLf & vbCrLf & Err.Description & vbCrLf & vbCrLf & _
-        "(While writing the flat pattern: " & sPath & ")", vbCritical, App.Title
 End Function
 
 ' A relief cut into the base between u = ua and u = ub, dr deep (v < 0).

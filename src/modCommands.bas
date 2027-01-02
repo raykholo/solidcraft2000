@@ -9,6 +9,7 @@ Option Explicit
 Public Sub RunCommand(ByVal sCmd As String)
     Select Case sCmd
     Case "New": CmdNew
+    Case "Sample": CmdSample
     Case "Open": CmdOpen
     Case "Save": CmdSave False
     Case "SaveAs": CmdSave True
@@ -47,6 +48,7 @@ Public Sub RunCommand(ByVal sCmd As String)
     Case "Upgrade": frmUpgrade.Show vbModal, frmMain
     Case "StabilityPack": StabilityPackCommand
     Case "CheckOnline": frmModem.Show vbModal, frmMain
+    Case "Update": frmUpdate.OpenByHand
     Case Else
         MsgBox "Command '" & sCmd & "' is not implemented yet." & vbCrLf & _
             "It is scheduled for SolidCraft XP.", vbInformation, App.Title
@@ -94,11 +96,52 @@ Private Sub CmdNew()
     Set p = New frmPart
     p.Attach slot
     p.Show
+    StartPageClose
     Status "New part created."
 End Sub
 
+' "Open a sample part" on the start page: a mounting plate with rounded edges,
+' four screw holes, and a boss with a bore. Made here, not opened from the
+' Samples folder, so it's there in every installation, and Save asks for a
+' place of its own.
+Private Sub CmdSample()
+    Dim slot As Integer, p As frmPart
+    slot = NewDocSlot()
+    If slot = 0 Then
+        MsgBox "Too many parts open. Close one first.", vbExclamation, App.Title
+        Exit Sub
+    End If
+    NewDesign Docs(slot), "Sample Plate"
+    SampleFeature Docs(slot), FK_SKETCH_RECT, 0, 80, 50, 6, -40, -25, 0
+    SampleFeature Docs(slot), FK_EXTRUDE, 1, 6, 0, 0, 0, 0, 0
+    SampleFeature Docs(slot), FK_FILLET, 2, 2, 0, 0, 0, 0, 0
+    SampleFeature Docs(slot), FK_HOLE, 2, 5, 0, 2, -32, -17, 64
+    SampleFeature Docs(slot), FK_HOLE, 2, 5, 0, 2, -32, 17, 64
+    SampleFeature Docs(slot), FK_SKETCH_CIRCLE, 2, 10, 0, 0, 0, 0, 0
+    SampleFeature Docs(slot), FK_EXTRUDE, 6, 15, 0, 0, 0, 0, 0
+    SampleFeature Docs(slot), FK_FILLET, 7, 3, 0, 0, 0, 0, 0
+    SampleFeature Docs(slot), FK_HOLE, 7, 10, 0, 1, 0, 0, 20
+    Set p = New frmPart
+    p.Attach slot
+    p.Show
+    p.ZoomFit
+    StartPageClose
+    Status "A sample part. Double-click a feature in the timeline to change it, or press S to shade it."
+End Sub
+
+Private Sub SampleFeature(d As TDesign, ByVal nKind As Integer, ByVal nRef As Integer, ByVal p1 As Double, ByVal p2 As Double, _
+                          ByVal p3 As Double, ByVal x As Double, ByVal y As Double, ByVal spacing As Double)
+    Dim f As TFeature, i As Integer
+    f.Kind = nKind
+    f.Ref = nRef
+    f.P1 = p1: f.P2 = p2: f.P3 = p3
+    f.X = x: f.Y = y
+    f.Reserved(2) = spacing
+    i = AddFeature(d, f)
+End Sub
+
 Private Sub CmdOpen()
-    Dim sPath As String, slot As Integer, p As frmPart
+    Dim sPath As String
     sPath = frmMain.AskFileName(False, "", _
         "All SolidCraft files (*.sc2, *.sc98, *.solidcraft)|*.sc2;*.sc98;*.solidcraft|SolidCraft 2000 Parts (*.sc2)|*.sc2|SolidCraft 98 Parts (*.sc98)|*.sc98|SolidCraft Designs (*.solidcraft)|*.solidcraft", PART_EXT)
     If Len(sPath) = 0 Then Exit Sub
@@ -109,6 +152,12 @@ End Sub
 ' the command line (a double-click in Explorer, once Setup has registered .sc2).
 Public Sub OpenPartFile(ByVal sPath As String)
     Dim slot As Integer, p As frmPart
+    LoadNewer = False
+    LoadWhy = FileTrouble(sPath)
+    If Len(LoadWhy) > 0 Then
+        CantOpen sPath, LoadWhy
+        Exit Sub
+    End If
     slot = NewDocSlot()
     If slot = 0 Then
         MsgBox "Too many parts open. Close one first.", vbExclamation, App.Title
@@ -120,6 +169,7 @@ Public Sub OpenPartFile(ByVal sPath As String)
         If Not ImportSolidCraft(sPath, Docs(slot)) Then
             Screen.MousePointer = vbDefault
             FreeDocSlot slot
+            CantOpen sPath, LoadWhy
             Exit Sub
         End If
         Screen.MousePointer = vbDefault
@@ -127,41 +177,59 @@ Public Sub OpenPartFile(ByVal sPath As String)
     Else
         If Not LoadDesign(Docs(slot), sPath) Then
             FreeDocSlot slot
+            CantOpen sPath, LoadWhy
             Exit Sub
         End If
         DocPath(slot) = sPath
         Docs(slot).Title = FileTitle(sPath)
         ' an upgraded SolidCraft 98 part is saved as a new .sc2, never over the old file
         If LCase$(Right$(sPath, 5)) = ".sc98" Then DocPath(slot) = ""
+        ' nor is one of the samples: Save makes your own copy, which Setup leaves alone
+        If InSamples(sPath) Then DocPath(slot) = ""
     End If
     Set p = New frmPart
     p.Attach slot
     p.Show
     p.ZoomFit
+    StartPageClose
     Status "Opened " & sPath
 End Sub
+
+' Is this file in the Samples folder that came with the program?
+Private Function InSamples(ByVal sPath As String) As Boolean
+    Dim s As String
+    s = App.Path
+    If Right$(s, 1) <> "\" Then s = s & "\"
+    s = LCase$(s & "Samples\")
+    InSamples = (LCase$(Left$(sPath, Len(s))) = s)
+End Function
 
 Private Sub CmdSave(ByVal bAs As Boolean)
     Dim p As frmPart, slot As Integer, sPath As String
     If Not NeedPart(p) Then Exit Sub
     slot = p.DocIndex
     sPath = DocPath(slot)
-    If bAs Or Len(sPath) = 0 Then
-        sPath = frmMain.AskFileName(True, RTrim$(Docs(slot).Title))
-        If Len(sPath) = 0 Then Exit Sub
-    End If
-    ' A:\ with no floppy drive is the pretend floppy; a real A: is just a drive
-    If UCase$(Left$(sPath, 3)) = "A:\" And Not FolderExists("A:\") Then
-        FloppySave p, Mid$(sPath, 4)
-        Exit Sub
-    End If
-    If SaveDesign(Docs(slot), sPath) Then
-        DocPath(slot) = sPath
-        Docs(slot).Title = FileTitle(sPath)
-        DocDirty(slot) = False
-        p.RefreshNames
-        Status "Saved " & sPath & " (" & FileLen(sPath) & " bytes)"
-    End If
+    Do
+        If bAs Or Len(sPath) = 0 Then
+            If Len(sPath) = 0 Then sPath = FreeFileName("", RTrim$(Docs(slot).Title), PART_EXT)
+            sPath = frmMain.AskFileName(True, sPath)
+            If Len(sPath) = 0 Then Exit Sub
+        End If
+        ' A:\ with no floppy drive is the pretend floppy; a real A: is just a drive
+        If UCase$(Left$(sPath, 3)) = "A:\" And Not FolderExists("A:\") Then
+            FloppySave p, Mid$(sPath, 4)
+            Exit Sub
+        End If
+        If SaveDesign(Docs(slot), sPath) Then Exit Do
+        If Not CantSave(sPath, "this part") Then Exit Sub
+        bAs = True                       ' "Choose another folder..."
+        sPath = FreeFileName(FolderOf(sPath), FileTitle(sPath), PART_EXT)
+    Loop
+    DocPath(slot) = sPath
+    Docs(slot).Title = FileTitle(sPath)
+    DocDirty(slot) = False
+    p.RefreshNames
+    Status "Saved " & sPath & " (" & FileLen(sPath) & " bytes)"
 End Sub
 
 Private Sub CmdFloppy()
@@ -179,7 +247,10 @@ Private Sub FloppySave(p As frmPart, ByVal sName As String)
     If FolderExists("A:\") Then
         ' a real floppy drive, in this day and age: save to it
         sReal = "A:\" & FileTitle(sName) & "." & PART_EXT
-        If Not SaveDesign(Docs(slot), sReal) Then Exit Sub
+        If Not SaveDesign(Docs(slot), sReal) Then
+            If CantSave(sReal, "this part") Then CmdSave True
+            Exit Sub
+        End If
         DocPath(slot) = sReal
         Docs(slot).Title = FileTitle(sReal)
         DocDirty(slot) = False
@@ -193,8 +264,11 @@ Private Sub FloppySave(p As frmPart, ByVal sName As String)
         Exit Sub
     End If
     sReal = DocPath(slot)
-    If Len(sReal) = 0 Then sReal = SafeDocumentsPath(sName)
-    If Not SaveDesign(Docs(slot), sReal) Then Exit Sub
+    If Len(sReal) = 0 Then sReal = FreeFileName("", FileTitle(sName), PART_EXT)
+    If Not SaveDesign(Docs(slot), sReal) Then
+        If CantSave(sReal, "this part") Then CmdSave True
+        Exit Sub
+    End If
     DocPath(slot) = sReal
     Docs(slot).Title = FileTitle(sReal)
     DocDirty(slot) = False
@@ -209,20 +283,6 @@ Private Sub FloppySave(p As frmPart, ByVal sName As String)
     End If
     Status "Saved " & sReal
 End Sub
-
-' My Documents\<name>, with (2), (3)... if that's taken.
-Private Function SafeDocumentsPath(ByVal sName As String) As String
-    Dim sDir As String, sBase As String, n As Integer
-    sDir = Environ$("USERPROFILE") & "\Documents\"
-    If Not FolderExists(sDir) Then sDir = App.Path & "\"
-    sBase = FileTitle(sName)
-    SafeDocumentsPath = sDir & sBase & "." & PART_EXT
-    n = 1
-    Do While FileExists(SafeDocumentsPath)
-        n = n + 1
-        SafeDocumentsPath = sDir & sBase & " (" & n & ")." & PART_EXT
-    Loop
-End Function
 
 Private Sub CmdPublish()
     Dim p As frmPart
@@ -481,7 +541,7 @@ Private Function AskFeature(d As TDesign, ByVal i As Integer, f As TFeature) As 
         If f.Ref > 0 Then f.Reserved(1) = frmParams.Value(7) Else f.Reserved(1) = FACE_TOP
 
     Case FK_SKETCH_CIRCLE
-        If Not frmParams.Ask(sTitle & "Sketch Circle", "Radius (mm)|Centre X (mm)|Centre Y (mm)|" & PlacePrompts(), _
+        If Not frmParams.Ask(sTitle & "Sketch Circle", "Radius (mm)|Center X (mm)|Center Y (mm)|" & PlacePrompts(), _
             Fmt0(f.P1) & "|" & Fmt0(f.X) & "|" & Fmt0(f.Y) & "|" & Fmt0(f.Ref) & "|" & Fmt0(f.Z) & "|" & SketchFace(f)) Then Exit Function
         If Not PlaceOk(d, i, frmParams.Value(3), frmParams.Value(5)) Then Exit Function
         If frmParams.Value(0) <= 0 Then
@@ -591,7 +651,7 @@ Private Function AskFeature(d As TDesign, ByVal i As Integer, f As TFeature) As 
         s = d.Features(b.Ref)
         ' Service Pack 1: Count, and the pattern's shape, in the same dialog
         If Not frmParams.Ask(sTitle & "Hole on top face of " & FeatureName(d, f.Ref), _
-            "Diameter (mm)|Depth (mm, 0 = through all)|Centre X (mm)|Centre Y (mm)|" & _
+            "Diameter (mm)|Depth (mm, 0 = through all)|Center X (mm)|Center Y (mm)|" & _
             "Count (1 = one hole)|Bolt circle dia. (0 = a row)|Row spacing (mm)|Angle (degrees)", _
             Fmt0(f.P1) & "|" & Fmt0(f.P2) & "|" & Fmt0(f.X) & "|" & Fmt0(f.Y) & "|" & _
             HoleCount(f) & "|" & Fmt0(f.Reserved(1)) & "|" & Fmt0(f.Reserved(2)) & "|" & Fmt0(f.Reserved(3))) Then Exit Function
