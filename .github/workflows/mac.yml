@@ -52,9 +52,10 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: "mac-program-${{ matrix.cpu }}", path: "${{ matrix.cpu }}.tar" }
 
+  # on Intel: GitHub has few Apple silicon machines, and this works on either
   image:
     needs: compile
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -101,8 +102,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { runner: macos-15, name: mac-pictures, mode: all }
-          - { runner: macos-15-intel, name: mac-pictures-intel, mode: --start-only }
+          - { runner: macos-15-intel, name: mac-pictures, mode: all }
+          - { runner: macos-15, name: mac-pictures-apple, mode: --start-only }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
     steps:
