@@ -276,7 +276,7 @@ asks GitHub for the newest version number and sends nothing else. Your parts
 stay on your computer.
 
 When a part can't be opened or saved, the message names the file, says what's
-wrong, and has a button to choose another part or folder.
+wrong, and has a button to choose another one.
 
 ### And
 
@@ -375,7 +375,7 @@ drawn at startup. New in 2000:
 | `frmStart.frm` | The start page |
 | `frmUpdate.frm`, `modUpdate.bas` | SolidCraft Update: asks GitHub for the newest version number |
 | `frmTrouble.frm`, `modTrouble.bas` | What's wrong with a file, and a button that helps |
-| `modWindow.bas` | The window's size and place, its icon, and the start page's comings and goings |
+| `modWindow.bas` | The window's size and place, its icon, and when the start page shows |
 | `setup/SolidCraft2000.iss` | Setup, for Inno Setup 5.6.1; `setup/wizard.bmp` is its side panel |
 
 The rest is SolidCraft 98's, described in
