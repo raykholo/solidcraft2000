@@ -325,17 +325,24 @@ def main():
 
     # VB6 reads <exe>.manifest from beside the EXE; twinBASIC embeds it as a resource.
     manifest = os.path.join(srcdir, props.get("ExeName32", "") + ".manifest")
-    if os.path.isfile(manifest):
-        os.makedirs(os.path.join(outdir, "Resources", "MANIFEST"))
-        shutil.copy(manifest, os.path.join(outdir, "Resources", "MANIFEST", "#1.xml"))
-        print(f"manifest {os.path.basename(manifest)}")
+    version = ".".join(props.get(k, "0") for k in ("MajorVer", "MinorVer", "RevisionVer"))
+    if not os.path.isfile(manifest):
+        raise SystemExit(f"vb2tb: {manifest} is missing")
+    text = read_text(manifest)
+    if text.count('version="0.0.0.0"') != 1:
+        raise SystemExit('vb2tb: the manifest has no version="0.0.0.0" to fill in')
+    os.makedirs(os.path.join(outdir, "Resources", "MANIFEST"))
+    with open(os.path.join(outdir, "Resources", "MANIFEST", "#1.xml"), "w", encoding="utf-8", newline="\r\n") as f:
+        f.write(text.replace('version="0.0.0.0"', f'version="{version}.0"'))       # the version is in the .vbp
+    print(f"manifest {os.path.basename(manifest)}, version {version}")
 
     # The EXE icon: <Name>.ico beside the .vbp (tools/mkico.py makes it from modIcons).
     icon = os.path.join(srcdir, props.get("Name", "Project1") + ".ico")
-    if os.path.isfile(icon):
-        os.makedirs(os.path.join(outdir, "Resources", "ICON"))
-        shutil.copy(icon, os.path.join(outdir, "Resources", "ICON", os.path.basename(icon)))
-        print(f"icon     {os.path.basename(icon)}")
+    if not os.path.isfile(icon):
+        raise SystemExit(f"vb2tb: {icon} is missing, and without it the EXE would get a plain icon")
+    os.makedirs(os.path.join(outdir, "Resources", "ICON"))
+    shutil.copy(icon, os.path.join(outdir, "Resources", "ICON", os.path.basename(icon)))
+    print(f"icon     {os.path.basename(icon)}")
 
     name = props.get("Name", "Project1")
     refs = [REF_FORMS, REF_STDOLE] + ([REF_COMCTL] if uses_comctl else [])

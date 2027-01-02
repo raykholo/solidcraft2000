@@ -18,8 +18,9 @@ Please read the following before you continue.
    Custom on the next page and tick the Stability Pack, or use
    Help, Install Stability Pack later.
 
-5. Nothing is sent anywhere. Help, Check Online for Help only opens
-   a web page, after a while.
+5. Your parts stay on this computer. Once a day SolidCraft 2000 asks
+   GitHub for the newest version number, and sends nothing else. To
+   turn that off, use Help, SolidCraft Update.
 
 SolidCraft 2000 is a parody, not affiliated with or a replacement for
 SolidCraft. MIT License.

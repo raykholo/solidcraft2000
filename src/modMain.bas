@@ -1,15 +1,25 @@
 Attribute VB_Name = "modMain"
-' modMain - startup: splash, main window, an empty part.
+' modMain - startup: splash, main window, and the start page, or the part named
+' on the command line.
 Option Explicit
+
+Public SplashUp As Boolean         ' the splash is on the screen
+Public Started As Boolean          ' ...and it's done
 
 Sub Main()
     If UCase$(Trim$(Command$)) = "/LISTTEST" Then
         TestEnglishList
         End
     End If
+    If UCase$(Trim$(Command$)) = "/UPDATETEST" Then
+        TestUpdate
+        End
+    End If
+    MarkRunning
     InitClock
     StabilityStart
     frmSplash.Show
+    SplashUp = True
     frmSplash.Paint
     frmSplash.Refresh
     Load frmMain
@@ -20,13 +30,15 @@ Sub Main()
     frmSplash.Progress "Hiding menu items you don't use..."
     frmSplash.Progress "Checking Year 2000 compliance..."
     frmMain.Show
+    PlaceMainWindow frmMain.hWnd, True
+    OwnIcon frmMain.hWnd
     Dim sFile As String
     sFile = CommandLineFile()
     If Len(sFile) > 0 Then
         frmSplash.Progress "Opening " & FileTitle(sFile) & "..."
         OpenPartFile sFile
     Else
-        RunCommand "New"
+        StartPageShow
     End If
     RemoteStart
     frmSplash.Progress "Ready."
@@ -40,10 +52,13 @@ Sub Main()
         Loop
     End If
     Unload frmSplash
+    SplashUp = False
+    Started = True
+    UpdateStart
     If InStr(UCase$(Command$), "/UPGRADE") > 0 Then RunCommand "Upgrade"
 End Sub
 
-' The file named on the command line, if there is one and it exists: the
+' The file named on the command line, with its whole path, or "": the
 ' first thing that isn't a /SWITCH, with or without quotes round it.
 Private Function CommandLineFile() As String
     Dim s As String, q As Long
@@ -63,8 +78,8 @@ Private Function CommandLineFile() As String
         s = Trim$(s)
     End If
     If Len(s) = 0 Then Exit Function
-    On Error Resume Next
-    If (GetAttr(s) And vbDirectory) = 0 Then
-        If Err.Number = 0 Then CommandLineFile = s
+    If Mid$(s, 2, 1) <> ":" And Left$(s, 1) <> "\" Then
+        If Right$(CurDir$, 1) = "\" Then s = CurDir$ & s Else s = CurDir$ & "\" & s
     End If
+    CommandLineFile = s
 End Function

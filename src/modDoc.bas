@@ -10,6 +10,8 @@ Public DocPath(1 To MAX_DOCS) As String
 Public DocDirty(1 To MAX_DOCS) As Boolean
 Public DocInUse(1 To MAX_DOCS) As Boolean
 
+Public StartPageOpen As Boolean          ' frmStart is there instead
+
 Private mUntitled As Integer
 
 ' Takes a free slot and starts an empty part in it. Returns 0 if all 16 are open.
@@ -32,6 +34,20 @@ End Function
 Public Sub FreeDocSlot(ByVal i As Integer)
     If i >= 1 And i <= MAX_DOCS Then DocInUse(i) = False
 End Sub
+
+Public Function AnyPartOpen() As Boolean
+    Dim i As Integer
+    For i = 1 To MAX_DOCS
+        If DocInUse(i) Then AnyPartOpen = True
+    Next i
+End Function
+
+Public Function UnsavedParts() As Boolean
+    Dim i As Integer
+    For i = 1 To MAX_DOCS
+        If DocInUse(i) And DocDirty(i) Then UnsavedParts = True
+    Next i
+End Function
 
 Public Function DocTitle(ByVal i As Integer) As String
     DocTitle = RTrim$(Docs(i).Title)

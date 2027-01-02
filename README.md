@@ -17,7 +17,7 @@
 SolidCraft 2000 is the sequel to [SolidCraft 98](https://github.com/raykholo/solidcraft98),
 written the way it would have been written in 2000: the same Visual Basic,
 the same MDI window, `TreeView` and `ListView`, and a wireframe drawn with
-`Line`, one edge at a time. Now in grey-teal, with every new idea of the year
+`Line`, one edge at a time. Now in gray-teal, with every new idea of the year
 2000 in it, good and bad.
 
 It's a joke, but it works. Everything SolidCraft 98 does, it does: sketch,
@@ -97,9 +97,9 @@ or the last one. Type the distance.
 ### Hole patterns
 
 The Hole dialog (H) has four more boxes. **Count** is how many holes. With
-**Bolt circle dia.** 0 they go in a row from the centre, **Row spacing**
+**Bolt circle dia.** 0 they go in a row from the center, **Row spacing**
 apart, in the direction of **Angle** (0 is along X, 90 along Y). With a bolt
-circle diameter they go round the centre, evenly, the first one at Angle.
+circle diameter they go round the center, evenly, the first one at Angle.
 
 ![A chamfered block with six holes on a bolt circle](docs/screenshots/holepattern.png)
 
@@ -230,7 +230,7 @@ starts short.)
 ### The Upgrade Wizard
 
 **Help > Upgrade from SolidCraft 98** (or start it with `/UPGRADE`): Welcome,
-the licence agreement, Upgrade or Clean install, a Year 2000 compliance check,
+the license agreement, Upgrade or Clean install, a Year 2000 compliance check,
 and Finish. It changes nothing on your computer. The upgrade that matters
 happens when you open an `.sc98` part: it comes in whole, and Save writes it as
 a new `.sc2`.
@@ -264,11 +264,25 @@ a volume that won't wake anyone.
 
 ![Connecting to SolidCraft Online](docs/screenshots/checkonline.png)
 
+### The start page, and updates
+
+New in 1.3. With no part open, SolidCraft 2000 offers **New part** and **Open a
+sample part**, a plate to take apart. Save asks for a place for your own copy.
+
+**Help > SolidCraft Update** says whether there is a newer version, and **Get
+it** opens the download page. Once a day it looks by itself, and shows
+something only if there is one; you can turn that off in the same window. It
+asks GitHub for the newest version number and sends nothing else. Your parts
+stay on your computer.
+
+When a part can't be opened or saved, the message names the file, says what's
+wrong, and has a button to choose another one.
+
 ### And
 
 - Parts are `.sc2` files. File > Open still takes `.sc98` parts and SolidCraft
   designs. Two new samples: `Filleted Plate.sc2` and `Sheet Metal Tray.sc2`.
-- The splash, the About box, and the wizards are grey-teal, with a Y2K
+- The splash, the About box, and the wizards are gray-teal, with a Y2K
   sticker. The logo's block has filleted edges.
 - The demo-scene credits (type WIN98 in the About box) have new lines.
 
@@ -283,11 +297,11 @@ corner, and a boss with a bore. About five minutes.
 3. **The fillet.** Press L. Radius 2. OK. The top edge of the plate is round,
    and so are its corners.
 4. **Corner holes.** Press H. Diameter 5, Depth 0 (all the way through),
-   Centre X -32, Centre Y -17. OK. Again at (32, -17), (32, 17) and (-32, 17).
+   Center X -32, Center Y -17. OK. Again at (32, -17), (32, 17) and (-32, 17).
    (With Service Pack 1, two rows of two do it: Count 2, Row spacing 64.)
-5. **The boss.** Press C: Radius 10, Centre 0, 0, on feature # 2 (the plate).
+5. **The boss.** Press C: Radius 10, Center 0, 0, on feature # 2 (the plate).
    OK. Press E: Depth 15. OK. Press L: Radius 3. OK.
-6. **The bore.** Press H. Diameter 10, Depth 0, Centre 0, 0. It goes through
+6. **The bore.** Press H. Diameter 10, Depth 0, Center 0, 0. It goes through
    the boss and the plate.
 7. **Change your mind.** Double-click Fillet1 and make it 5. SolidCraft 2000
    says Hole1 is too close to the edge for that. Make it 3.
@@ -358,6 +372,10 @@ drawn at startup. New in 2000:
 | `modStability.bas` | The blue screen every 15 minutes or so, and the Stability Pack |
 | `frmModem.frm`, `modModem.bas` | Check Online for Help, and the modem handshake, made in code |
 | `modArt.bas` | The 2000 logo, the starburst, and the Y2K sticker, in `Line`, `Circle` and GDI |
+| `frmStart.frm` | The start page |
+| `frmUpdate.frm`, `modUpdate.bas` | SolidCraft Update: asks GitHub for the newest version number |
+| `frmTrouble.frm`, `modTrouble.bas` | What's wrong with a file, and a button that helps |
+| `modWindow.bas` | The window's size and place, its icon, and when the start page shows |
 | `setup/SolidCraft2000.iss` | Setup, for Inno Setup 5.6.1; `setup/wizard.bmp` is its side panel |
 
 The rest is SolidCraft 98's, described in
@@ -381,18 +399,20 @@ see it.
 from the folder with the EXE in it:
 
 ```
-ISCC.exe /DAppVer=1.2.0 /DSrc=..\build\Build /DOut=..\build setup\SolidCraft2000.iss
+ISCC.exe /DAppVer=1.3.0 /DSrc=..\build\Build /DOut=..\build setup\SolidCraft2000.iss
 ```
 
 **On GitHub**, every push builds on a Windows runner (`.github/workflows/build.yml`,
 which runs `tools/ci/build.ps1`), fails if the UPX-packed EXE no longer fits
-on a floppy, and then runs the smoke test, keeping its screenshots. It then
-builds Setup and tests it (`tools/ci/setuptest.py`): the wizard's pages, a
-silent install, a part opened from the command line and with a double-click,
-and the uninstall. A `v*` tag publishes the zip, Setup, and the floppy image as
-a release.
+on a floppy. The smoke test comes next, then a first start with every default
+(`tools/ci/firstrun.py`); both keep their screenshots. It then builds Setup and
+tests it (`tools/ci/setuptest.py`): the wizard's pages in light and dark mode, a
+silent install without an administrator, a part opened from the command line and
+with a double-click, the upgrade from 1.2.0, and the uninstall. A
+`v*` tag puts the zip, Setup, and the floppy image in a draft release, which goes
+public once somebody has looked at them.
 
-## Licence
+## License
 
 MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE). The EXE is compiled with
 twinBASIC, and Setup with Inno Setup (Copyright (C) 1997-2026 Jordan Russell

@@ -7,3 +7,4 @@
 *.iss text eol=crlf
 setup/*.TXT text eol=crlf
 *.bmp binary
+dist/README.TXT whitespace=cr-at-eol

@@ -9,23 +9,42 @@ Option Explicit
 Private Declare Function GetPixel Lib "gdi32" (ByVal hdc As Long, ByVal x As Long, ByVal y As Long) As Long
 
 Public Sub PublishPart(p As frmPart)
-    Dim sHtml As String, sDir As String, sBase As String, slot As Integer
+    Dim sHtml As String, slot As Integer
     slot = p.DocIndex
-    sHtml = frmMain.AskFileName(True, MakeFileName(RTrim$(Docs(slot).Title)) & ".htm", "Web Pages (*.htm)|*.htm", "htm")
-    If Len(sHtml) = 0 Then Exit Sub
-    sDir = Left$(sHtml, InStrRev(sHtml, "\"))
-    sBase = FileTitle(sHtml)
-    Screen.MousePointer = vbHourglass
-    frmMain.SetStatus "Rendering " & sBase & ".gif..."
-    WritePartGif p.ViewPicture, sDir & sBase & ".gif"
-    WriteConstructionGif sDir & "construction.gif"
-    WriteHtml slot, sHtml, sBase & ".gif"
+    sHtml = FreeFileName(FolderOf(DocPath(slot)), MakeFileName(RTrim$(Docs(slot).Title)), "htm")
+    Do
+        sHtml = frmMain.AskFileName(True, sHtml, "Web Pages (*.htm)|*.htm", "htm")
+        If Len(sHtml) = 0 Then Exit Sub
+        Screen.MousePointer = vbHourglass
+        If WriteSite(p, slot, sHtml) Then Exit Do
+        Screen.MousePointer = vbDefault
+        frmMain.SetStatus "Not published."
+        If Not CantSave(sHtml, "your home page") Then Exit Sub
+        sHtml = FreeFileName(FolderOf(sHtml), FileTitle(sHtml), "htm")
+    Loop
     Screen.MousePointer = vbDefault
     frmMain.SetStatus "Published " & sHtml
     MsgBox "Your part is on the World Wide Web!*" & vbCrLf & vbCrLf & _
         sHtml & vbCrLf & vbCrLf & _
         "* On your hard disk. Upload it with your FTP program.", vbInformation, "Publish to Web"
 End Sub
+
+' The page and its two pictures. False if one couldn't be written.
+Private Function WriteSite(p As frmPart, ByVal slot As Integer, ByVal sHtml As String) As Boolean
+    Dim sDir As String, sBase As String
+    On Error GoTo Failed
+    sDir = Left$(sHtml, InStrRev(sHtml, "\"))
+    sBase = FileTitle(sHtml)
+    frmMain.SetStatus "Rendering " & sBase & ".gif..."
+    WritePartGif p.ViewPicture, sDir & sBase & ".gif"
+    WriteConstructionGif sDir & "construction.gif"
+    WriteHtml slot, sHtml, sBase & ".gif"
+    WriteSite = True
+    Exit Function
+Failed:
+    SaveWhy = Err.Description
+    Close                      ' the one that was being written
+End Function
 
 Private Function MakeFileName(ByVal s As String) As String
     Dim i As Integer, ch As String
