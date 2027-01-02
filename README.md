@@ -264,6 +264,20 @@ a volume that won't wake anyone.
 
 ![Connecting to SolidCraft Online](docs/screenshots/checkonline.png)
 
+### The start page, and updates
+
+New in 1.3. With no part open, SolidCraft 2000 offers **New part** and **Open a
+sample part**, a plate to take apart. Save asks for a place for your own copy.
+
+**Help > SolidCraft Update** says whether there is a newer version, and **Get
+it** opens the download page. Once a day it looks by itself, and shows
+something only if there is one; you can turn that off in the same window. It
+asks GitHub for the newest version number and sends nothing else. Your parts
+stay on your computer.
+
+When a part can't be opened or saved, the message names the file, says what's
+wrong, and has a button to choose another part or folder.
+
 ### And
 
 - Parts are `.sc2` files. File > Open still takes `.sc98` parts and SolidCraft
@@ -358,6 +372,10 @@ drawn at startup. New in 2000:
 | `modStability.bas` | The blue screen every 15 minutes or so, and the Stability Pack |
 | `frmModem.frm`, `modModem.bas` | Check Online for Help, and the modem handshake, made in code |
 | `modArt.bas` | The 2000 logo, the starburst, and the Y2K sticker, in `Line`, `Circle` and GDI |
+| `frmStart.frm` | The start page |
+| `frmUpdate.frm`, `modUpdate.bas` | SolidCraft Update: asks GitHub for the newest version number |
+| `frmTrouble.frm`, `modTrouble.bas` | What's wrong with a file, and a button that helps |
+| `modWindow.bas` | The window's size and place, its icon, and the start page's comings and goings |
 | `setup/SolidCraft2000.iss` | Setup, for Inno Setup 5.6.1; `setup/wizard.bmp` is its side panel |
 
 The rest is SolidCraft 98's, described in
@@ -381,15 +399,16 @@ see it.
 from the folder with the EXE in it:
 
 ```
-ISCC.exe /DAppVer=1.2.0 /DSrc=..\build\Build /DOut=..\build setup\SolidCraft2000.iss
+ISCC.exe /DAppVer=1.3.0 /DSrc=..\build\Build /DOut=..\build setup\SolidCraft2000.iss
 ```
 
 **On GitHub**, every push builds on a Windows runner (`.github/workflows/build.yml`,
 which runs `tools/ci/build.ps1`), fails if the UPX-packed EXE no longer fits
-on a floppy, and then runs the smoke test, keeping its screenshots. It then
-builds Setup and tests it (`tools/ci/setuptest.py`): the wizard's pages, a
-silent install, a part opened from the command line and with a double-click,
-and the uninstall. A `v*` tag publishes the zip, Setup, and the floppy image as
+on a floppy, and then runs the smoke test and a first start with every default
+(`tools/ci/firstrun.py`), keeping their screenshots. It then builds Setup and
+tests it (`tools/ci/setuptest.py`): the wizard's pages in light and dark mode, a
+silent install without an administrator, a part opened from the command line and
+with a double-click, the upgrade from 1.2.0, and the uninstall. A `v*` tag publishes the zip, Setup, and the floppy image as
 a release.
 
 ## License
