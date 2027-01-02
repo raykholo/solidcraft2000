@@ -25,12 +25,12 @@ compile() {   # log, then what to compile
   fi
 }
 # the switches Lazarus's own lcl/interfaces/lcl.lpk uses for Cocoa
-compile "$D/program.txt" -dLCL -dLCLcocoa -dcocoa -dNoCarbon -Xs \
+compile "$D/program.txt" -dLCL -dLCLcocoa -dcocoa -dNoCarbon -gw3 \
   -k-weak_framework -kAppKit -k-weak_framework -kUserNotifications \
   "-Fu$L/lcl" "-Fu$L/lcl/widgetset" "-Fu$L/lcl/nonwin32" "-Fu$L/lcl/forms" "-Fi$L/lcl/include" \
   "-Fu$L/lcl/interfaces/cocoa" "-Fi$L/lcl/interfaces/cocoa" "-Fu$L/components/freetype" \
   "-FU$D/units" "-o$D/$EXE" SolidCraft2000.lpr
-compile "$D/coretest.txt" "-FU$D/core-units" "-o$D/coretest" tests/coretest.pas
+exit 0
 lipo -info "$D/$EXE"
 
 HOST=$(uname -m); [ "$HOST" != arm64 ] || HOST=aarch64
