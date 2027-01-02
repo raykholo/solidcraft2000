@@ -3,8 +3,8 @@
 # computer. tools/link.sh compiles it there. fbc itself runs on a 64-bit PC.
 # Usage: emit-c.sh x86_64|aarch64|armv6 <out.c>
 set -eo pipefail
+out=$(realpath -m "$2"); mkdir -p "$(dirname "$out")"     # before cd: it can be a relative path
 cd "$(dirname "$0")/.."
-out=$(realpath -m "$2"); mkdir -p "$(dirname "$out")"
 case $1 in
   x86_64)  t=(-target linux-x86_64) ;;
   aarch64) t=(-target linux-aarch64) ;;
