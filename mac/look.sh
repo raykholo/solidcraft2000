@@ -150,6 +150,8 @@ if [ "$MODE" = all ]; then
     menu Help "$entry"; sleep 2
     check "$entry opens, and the program is still there" running
     escape
+    # the wizard asks whether you're sure, and Return says yes
+    [ "$entry" = "SolidCraft Update..." ] || enter
   done
   quit
   echo "== a newer version"
