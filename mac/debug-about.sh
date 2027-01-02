@@ -6,7 +6,7 @@ mkdir -p "$C/MacOS" "$C/Resources/Samples"; cp "$D/$EXE" "$C/MacOS/"; cp samples
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@MINIMUM@/$MINIMUM/g" "$MAC/Info.plist.in" > "$C/Info.plist"
 codesign -s - --force --deep --identifier "$ID" "$A"
 ev() { perl -e 'alarm 25; exec @ARGV' osascript -e "tell application \"System Events\" to tell (first process whose bundle identifier is \"$ID\") to $1"; }
-for way in 'click menu item 1 of menu 1 of menu bar item 2 of menu bar 1' 'click menu item 2 of menu 1 of menu bar item 2 of menu bar 1'; do
+for way in 'click menu item 1 of menu 1 of menu bar item 2 of menu bar 1' 'click menu item "SolidCraft Update..." of menu 1 of menu bar item "Help" of menu bar 1' 'click menu item "Upgrade from SolidCraft 98..." of menu 1 of menu bar item "Help" of menu bar 1'; do
   echo "== $way"
   lldb --batch -o "process handle SIGSEGV -s true -p false -n true" -o run -k "bt 40" -k "register read" -k "disassemble -c 12" -k quit "$C/MacOS/$EXE" > lldb.txt 2>&1 &
   sleep 45
