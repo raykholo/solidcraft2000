@@ -9,6 +9,7 @@ Public Const FILE_MAGIC As String = "SC2K"
 Public Const FILE_VERSION As Integer = 7     ' 7: Service Pack 1 (chamfers, hole patterns). Parts without them are still saved as 6
 Private Const FILE_VERSION_1_0 As Integer = 6
 Public Const FILE_MAGIC_98 As String = "SC98"   ' SolidCraft 98 parts: read, upgraded, never written
+Public Const PART_BYTES As Long = 8648        ' every .sc2, and .sc98 since version 5
 Public Const MAX_FEATURES As Integer = 64    ' someone once had 41 features
 
 Private mFrom98 As Boolean                   ' the file being opened is a SolidCraft 98 part
@@ -300,6 +301,7 @@ End Function
 
 ' ---- Save and Open: Put and Get, straight from the Type ----
 
+' False if it didn't work, with the reason in SaveWhy (see modTrouble).
 Public Function SaveDesign(d As TDesign, ByVal sPath As String) As Boolean
     Dim fh As Integer, sStep As String, bOpen As Boolean
     On Error GoTo Failed
@@ -319,8 +321,7 @@ Public Function SaveDesign(d As TDesign, ByVal sPath As String) As Boolean
     SaveDesign = True
     Exit Function
 Failed:
-    MsgBox "Run-time error '" & Err.Number & "':" & vbCrLf & vbCrLf & Err.Description & vbCrLf & vbCrLf & _
-        "(While " & sStep & ": " & sPath & ")", vbCritical, App.Title
+    SaveWhy = Err.Description & ", while " & sStep
     If bOpen Then
         On Error Resume Next
         Close #fh
@@ -354,6 +355,7 @@ Private Sub Upgraded98(d As TDesign)
         "(That's progress.)", vbInformation, App.Title
 End Sub
 
+' False if it didn't work, with the reason in LoadWhy (see modTrouble).
 Public Function LoadDesign(d As TDesign, ByVal sPath As String) As Boolean
     Dim fh As Integer, h As TFileHeader
     On Error GoTo Failed
@@ -366,19 +368,20 @@ Public Function LoadDesign(d As TDesign, ByVal sPath As String) As Boolean
         mFrom98 = True
     ElseIf h.Magic <> FILE_MAGIC Then
         Close #fh
-        MsgBox "'" & sPath & "' is not a SolidCraft 2000 part.", vbExclamation, App.Title
+        LoadWhy = "That file isn't a SolidCraft 2000 part."
         Exit Function
     End If
     If h.Version > FILE_VERSION Then
         Close #fh
-        MsgBox "This file was saved by a newer version of SolidCraft." & vbCrLf & vbCrLf & _
-            "Please upgrade to SolidCraft 2000 Service Pack 1.", vbExclamation, App.Title
+        LoadNewer = Not mFrom98
+        LoadWhy = "It was saved by a newer version of SolidCraft."
+        If LoadNewer Then LoadWhy = LoadWhy & " You have SolidCraft 2000 " & AppNumber() & "."
         Exit Function
     End If
     If h.Version < 3 Then
         Close #fh
-        MsgBox "This file was saved by an older version of SolidCraft." & vbCrLf & vbCrLf & _
-            "Versions before 3 are not supported. They never were.", vbExclamation, App.Title
+        LoadWhy = "It was saved by a much older version of SolidCraft." & vbCrLf & _
+            "Versions before 3 are not supported. They never were."
         Exit Function
     End If
     If h.Version = 4 Then
@@ -427,12 +430,23 @@ Public Function LoadDesign(d As TDesign, ByVal sPath As String) As Boolean
         Upgraded98 d
         Exit Function
     End If
+    If h.Version >= 6 And LOF(fh) < PART_BYTES Then
+        LoadWhy = "The end of that file is missing: it has " & LOF(fh) & " bytes, and a part has " & PART_BYTES & "."
+        Close #fh
+        Exit Function
+    End If
     Get #fh, 1, d
     Close #fh
+    If d.Count < 0 Or d.Count > MAX_FEATURES Then
+        LoadWhy = "That file is damaged: it says it has " & d.Count & " features."
+        Exit Function
+    End If
     LoadDesign = True
     Upgraded98 d
     Exit Function
 Failed:
+    Dim sErr As String
+    sErr = Err.Description
     If fh <> 0 Then Close #fh
-    MsgBox "Run-time error '" & Err.Number & "':" & vbCrLf & vbCrLf & Err.Description, vbCritical, App.Title
+    LoadWhy = "Reading it failed: " & sErr & "."
 End Function

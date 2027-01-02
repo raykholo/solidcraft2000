@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make a Windows .ico from one icon in modIcons.bas (16x16, plus 32x32 at 2x).
+"""Make a Windows .ico from one icon in modIcons.bas (16x16, 32x32, and 48x48).
 
 Usage: mkico.py <modIcons.bas> <key> <out.ico>
 Stdlib only.
@@ -36,7 +36,7 @@ def main():
     icons = dict(parse(src))
     if key not in icons:
         sys.exit(f"mkico: no icon {key!r} in {src}")
-    entries = [bmp_entry(icons[key], s) for s in (1, 2)]
+    entries = [bmp_entry(icons[key], s) for s in (1, 2, 3)]
     data = struct.pack("<HHH", 0, 1, len(entries))
     offset = 6 + 16 * len(entries)
     for n, blob in entries:

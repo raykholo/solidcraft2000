@@ -24,10 +24,11 @@ Private Const RDW_UPDATENOW As Long = &H100
 
 Private mBlank As String
 
-' Strips the theme from every control on a form.
+' Strips the theme from every control on a form, and gives it our own icon.
 Public Sub ClassicLook(ByVal frm As Object)
     Dim c As Object
     On Error Resume Next
+    OwnIcon frm.hWnd
     mBlank = " " & vbNullChar
     For Each c In frm.Controls
         Unthemed c.hWnd

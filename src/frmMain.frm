@@ -2,12 +2,12 @@ VERSION 5.00
 Begin VB.MDIForm frmMain
    BackColor       =   &H8000000C&
    Caption         =   "SolidCraft 2000"
-   ClientHeight    =   9600
+   ClientHeight    =   10800
    ClientLeft      =   165
    ClientTop       =   855
-   ClientWidth     =   14400
+   ClientWidth     =   18000
    LinkTopic       =   "MDIForm1"
-   StartUpPosition =   2  'CenterScreen
+   StartUpPosition =   0  'Manual
    Begin VB.Timer tmrHover
       Interval        =   100
       Left            =   120
@@ -17,6 +17,17 @@ Begin VB.MDIForm frmMain
       Enabled         =   0   'False
       Interval        =   60
       Left            =   1080
+      Top             =   1200
+   End
+   Begin VB.Timer tmrUpdate
+      Interval        =   250
+      Left            =   1560
+      Top             =   1200
+   End
+   Begin VB.Timer tmrSoon
+      Enabled         =   0   'False
+      Interval        =   30
+      Left            =   2040
       Top             =   1200
    End
    Begin VB.Timer tmrClock
@@ -288,6 +299,11 @@ Begin VB.MDIForm frmMain
          Tag             =   "CheckOnline"
       End
       Begin VB.Menu mnuHelpItem
+         Caption         =   "SolidCraft U&pdate..."
+         Index           =   6
+         Tag             =   "Update"
+      End
+      Begin VB.Menu mnuHelpItem
          Caption         =   "&Upgrade from SolidCraft 98..."
          Index           =   3
          Tag             =   "Upgrade"
@@ -335,14 +351,17 @@ Private Declare Function GetWindowRect Lib "user32" (ByVal hWnd As Long, lpRect 
 Private Declare Function PostMessage Lib "user32" Alias "PostMessageA" (ByVal hWnd As Long, ByVal wMsg As Long, ByVal wParam As Long, ByVal lParam As Long) As Long
 Private Const WM_SYSCOMMAND As Long = &H112
 Private Const SC_KEYMENU As Long = &HF100&
+Private Declare Sub ExitProcess Lib "kernel32" (ByVal uExitCode As Long)
 
 Private mReopenKey As String     ' the menu "Show all items" opens again
 
 Private mLastMsg As String
+Private mSoon As String          ' commands for tmrSoon, "|" between them
 
 Private Sub MDIForm_Load()
-    ' On an 800 x 600 screen the frame doesn't fit, so take the whole screen.
-    If Width > Screen.Width * 0.95 Or Height > Screen.Height * 0.9 Then WindowState = vbMaximized
+    ' where it was last time; the whole screen if that's a small one (modWindow)
+    If PlaceMainWindow(hWnd, False) Then WindowState = vbMaximized
+    OwnIcon hWnd
     ' single-key shortcuts, shown the way the menu editor can't
     mnuSketchItem(0).Caption = "&Rectangle..." & vbTab & "R"
     mnuSketchItem(1).Caption = "&Circle..." & vbTab & "C"
@@ -367,6 +386,41 @@ Private Sub MDIForm_Load()
     DrawLed picToolbar, ToolbarRight() + 6, LedDigits()
     StatusDraw picStatus
     SetStatus "Ready"
+End Sub
+
+Private Sub MDIForm_Resize()
+    If StartPageOpen And WindowState <> vbMinimized Then frmStart.Fit
+End Sub
+
+' The parts have asked about unsaved changes by now. ExitProcess, because a
+' dialog that's loaded but hidden would keep the program running, unseen, and
+' Setup would say so. Never while a part still has changes.
+Private Sub MDIForm_Unload(Cancel As Integer)
+    SavePlace hWnd
+    UpdateStop
+    If Not UnsavedParts() Then ExitProcess 0
+End Sub
+
+' Runs these commands a moment from now ("New|SketchRect"), for the start
+' page, which goes away as soon as a part opens.
+Public Sub RunSoon(ByVal sCommands As String)
+    mSoon = sCommands
+    tmrSoon.Enabled = True
+End Sub
+
+Private Sub tmrSoon_Timer()
+    Dim c() As String, i As Integer
+    tmrSoon.Enabled = False
+    c = Split(mSoon, "|")
+    mSoon = ""
+    For i = 0 To UBound(c)
+        RunCommand c(i)
+    Next i
+End Sub
+
+Private Sub tmrUpdate_Timer()
+    UpdateTick
+    StartPageTick
 End Sub
 
 Private Sub BuildToolbar()

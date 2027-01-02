@@ -18,14 +18,19 @@ Public Sub ExportStl(p As frmPart)
             "Sketches are flat. Extrude or revolve one first.", vbExclamation, App.Title
         Exit Sub
     End If
-    sPath = frmMain.AskFileName(True, RTrim$(Docs(slot).Title) & ".stl", "Stereolithography (*.stl)|*.stl", "stl")
-    If Len(sPath) = 0 Then Exit Sub
-    Screen.MousePointer = vbHourglass
-    frmMain.SetStatus "Writing " & n & " triangles..."
-    If Not WriteStl(t, n, sPath, RTrim$(Docs(slot).Title)) Then
+    ' next to the part, if that has been saved
+    sPath = FreeFileName(FolderOf(DocPath(slot)), RTrim$(Docs(slot).Title), "stl")
+    Do
+        sPath = frmMain.AskFileName(True, sPath, "Stereolithography (*.stl)|*.stl", "stl")
+        If Len(sPath) = 0 Then Exit Sub
+        Screen.MousePointer = vbHourglass
+        frmMain.SetStatus "Writing " & n & " triangles..."
+        If WriteStl(t, n, sPath, RTrim$(Docs(slot).Title)) Then Exit Do
         Screen.MousePointer = vbDefault
-        Exit Sub
-    End If
+        frmMain.SetStatus "Not exported."
+        If Not CantSave(sPath, "the STL file") Then Exit Sub
+        sPath = FreeFileName(FolderOf(sPath), FileTitle(sPath), "stl")
+    Loop
     Screen.MousePointer = vbDefault
     frmMain.SetStatus "Exported " & sPath & " (" & n & " triangles)"
     If Len(sErr) > 0 Then
@@ -71,10 +76,8 @@ Private Function WriteStl(t() As TTri, ByVal n As Long, ByVal sPath As String, B
     WriteStl = True
     Exit Function
 Failed:
-    Dim sMsg As String
-    sMsg = Err.Description
+    SaveWhy = Err.Description
     If fh <> 0 Then Close #fh
-    MsgBox "Could not write " & sPath & vbCrLf & vbCrLf & sMsg, vbCritical, App.Title
 End Function
 
 Private Sub PutPoint(ByVal fh As Integer, ByVal x As Double, ByVal y As Double, ByVal z As Double)
