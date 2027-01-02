@@ -1,4 +1,4 @@
-{ uArt - the 16-colour icons, the logo, gradients: everything drawn from
+{ uArt - the 16-color icons, the logo, gradients: everything drawn from
   code, so the program ships no bitmaps. }
 unit uArt;
 
@@ -16,7 +16,7 @@ const
 
   TEAL_DARK = $585000;         // RGB(0, 80, 88)
   TEAL_LIGHT = $B4AA78;        // RGB(120, 170, 180)
-  FACE_2000 = $C8D0D4;         // RGB(212, 208, 200), the warm grey
+  FACE_2000 = $C8D0D4;         // RGB(212, 208, 200), the warm gray
 
 var
   QB: array[0..15] of TColor;

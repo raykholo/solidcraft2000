@@ -1,5 +1,5 @@
-{ fMain - the battleship-grey main window: menus, toolbar, status bar, and
-  the grey area the part windows live in. Every menu item and toolbar button
+{ fMain - the battleship-gray main window: menus, toolbar, status bar, and
+  the gray area the part windows live in. Every menu item and toolbar button
   carries a command key and hands it to RunCommand. }
 unit fMain;
 
@@ -43,7 +43,7 @@ type
     FCalSilenced: Boolean;
     FCalTopic: string;
     FCalPin: TPanel;
-    // what the grey area shows while no part is open
+    // what the gray area shows while no part is open
     FStart: TPanel;
     FStartTitle: TPaintBox;
     FLastDir: string;            // the folder the last file dialog ended in

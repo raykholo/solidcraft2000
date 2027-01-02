@@ -1,4 +1,4 @@
-{ uLook - SolidCraft 2000 looks like 2000 wherever it runs: warm grey, black
+{ uLook - SolidCraft 2000 looks like 2000 wherever it runs: warm gray, black
   words, white boxes, teal where something is picked. A dark desktop doesn't
   change that (half of it changing would be white words on white), and bigger
   system text makes the dialogs bigger instead of cutting the words off. }
@@ -12,7 +12,7 @@ uses Forms, Controls;
 
 { Once, after Application.Initialize. }
 procedure SetLook;
-{ The grey and the black for a dialog built in code. Call it first. }
+{ The gray and the black for a dialog built in code. Call it first. }
 procedure Classic(f: TCustomForm);
 { How much bigger the system's text is than the dialogs were drawn for: 1, or more. }
 function TextScale: Double;

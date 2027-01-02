@@ -319,7 +319,7 @@ begin
   Result := StringReplace(Result, '"', '&quot;', [rfReplaceAll]);
 end;
 
-{ The viewport as it is now, squeezed into the 16 colours. }
+{ The viewport as it is now, squeezed into the 16 colors. }
 function WritePartGif(bmp: TBitmap; const APath: string): Boolean;
 var
   img: TLazIntfImage;

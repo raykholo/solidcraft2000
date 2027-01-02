@@ -9,7 +9,7 @@ name: Mac
 
 on:
   push:
-    branches: ["**"]
+    branches: [main]
     paths: ["delphi/**", "mac/**", "samples/**", "LICENSE", "NOTICE", ".github/workflows/mac.yml"]
   pull_request:
     paths: ["delphi/**", "mac/**", "samples/**", "LICENSE", "NOTICE", ".github/workflows/mac.yml"]

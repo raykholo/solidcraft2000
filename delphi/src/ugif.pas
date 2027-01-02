@@ -1,4 +1,4 @@
-{ uGif - writes 16-colour GIF89a files, animated if you like.
+{ uGif - writes 16-color GIF89a files, animated if you like.
 
   A real LZW compressor is a weekend. This one sends a Clear code every few
   pixels so the code table never grows: every pixel goes out as its own
@@ -13,12 +13,12 @@ interface
 type
   TPixels = array of array of Byte;     // [x, y], a palette index 0-15
 
-{ Begin a GIF of w x h with the 16-colour QBColor palette. }
+{ Begin a GIF of w x h with the 16-color QBColor palette. }
 procedure GifBegin(w, h: Integer; ALoop: Boolean);
 { Add one frame; ATransparent is -1 or a palette index. }
 procedure GifFrame(const px: TPixels; w, h, ADelay, ATransparent: Integer);
 function GifSave(const APath: string): Boolean;
-{ The nearest of the 16 colours. }
+{ The nearest of the 16 colors. }
 function NearestQB(r, g, b: Integer): Byte;
 
 implementation
@@ -91,8 +91,8 @@ begin
   Len := 0;
   PutStr('GIF89a');
   PutWord(w); PutWord(h);
-  PutByte($F3);         // global colour table, 4 bits per colour, 16 entries
-  PutByte(0);           // background colour
+  PutByte($F3);         // global color table, 4 bits per color, 16 entries
+  PutByte(0);           // background color
   PutByte(0);           // square pixels
   for i := 0 to 15 do
   begin

@@ -3,7 +3,7 @@
   (TListView, report style) along the bottom.
 
   Lazarus has MDI only on Windows, so the part windows are our own: panels
-  with a caption bar inside the main window's grey area, which work on every
+  with a caption bar inside the main window's gray area, which work on every
   widget set and look like MDI children did. }
 unit fPart;
 

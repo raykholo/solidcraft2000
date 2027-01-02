@@ -3,7 +3,7 @@
 SolidCraft 2000 1.3 in Object Pascal, built with Free Pascal and Lazarus: the
 Delphi 5 way, with real widgets, and one source for the Mac, Windows (and
 ReactOS), 64-bit PC Linux, and the Raspberry Pi, from the first one on. The same features as the Visual
-Basic version of SolidCraft 2000 (all but the remote control), the same grey-teal
+Basic version of SolidCraft 2000 (all but the remote control), the same gray-teal
 window, and the same `.sc2` files byte for byte.
 
 > **SolidCraft 2000 is a parody.** It is not affiliated with, endorsed by, or a
@@ -73,7 +73,7 @@ floppies, Publish to Web, DLL Hell, the Y2K bug) and everything new in 2000:
 - **The remote control.** `/REMOTE` and its TCP port 9898 are the Windows
   version's. This one is driven by `xdotool` in CI, like a real user.
 - **Real MDI.** Lazarus has MDI only on Windows, so part windows are panels with
-  their own caption bars inside the main window's grey area. They work the same
+  their own caption bars inside the main window's gray area. They work the same
   everywhere. (In 2000 the caption bars are teal.)
 - **"Show all items" opening the menu again.** Windows can be sent the Alt key
   to do it; Lazarus can't open a menu from code on GTK. Choose it, then open the

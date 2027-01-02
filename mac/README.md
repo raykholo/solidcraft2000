@@ -6,9 +6,8 @@ macOS 11 or newer. Everything here is what goes around the program. The program 
 `delphi/`.
 
 To install it, open `SolidCraft2000-1.3.0-macos-universal.dmg` and drag
-SolidCraft 2000 to Applications. The app is signed ad hoc, without an Apple
-account, so the first time macOS asks: open it once, then System Settings >
-Privacy & Security > Open Anyway.
+SolidCraft 2000 to Applications. The first time, open it once, then System
+Settings > Privacy & Security > Open Anyway.
 
 Parts go in Documents, or where you say. The settings are in
 `~/Library/Application Support/SolidCraft 2000/SolidCraft2000.ini`.

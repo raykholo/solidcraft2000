@@ -130,7 +130,7 @@ begin
   c.Line(ax, ay, bx, by);
 end;
 
-{ A faint floor grid, 10 mm squares, so an empty part isn't just grey. }
+{ A faint floor grid, 10 mm squares, so an empty part isn't just gray. }
 procedure DrawGrid(c: TCanvas; const v: TView; vw, vh: Integer);
 const
   G = 50;
