@@ -347,18 +347,18 @@ End Function
 
 ' Three seconds of full-speed spin. The frame counter is decorative.
 Private Sub KonamiSpin()
-    Dim t As Single, y0 As Double
+    Dim t As Single, v0 As TView
     t = Timer
-    y0 = mView.Yaw
+    v0 = mView
     mSpinning = True
     frmMain.SetFps "60 fps (lying)"
     frmMain.SetStatus "Cheat activated. Full speed for three seconds."
     Do While Timer - t < 3 And Timer >= t
-        mView.Yaw = y0 + (Timer - t) * 240
+        TurnView mView, v0.Yaw + (Timer - t) * 240 - mView.Yaw, 0, mEdges, mEdgeCount
         Redraw
         DoEvents
     Loop
-    mView.Yaw = y0
+    mView = v0
     mSpinning = False
     Redraw
     frmMain.SetFps "60 fps (lying)"
@@ -385,10 +385,7 @@ Private Sub picView_MouseMove(Button As Integer, Shift As Integer, X As Single, 
     Dim el As Single
     If Not mDragging Then Exit Sub
     If mDragButton = vbLeftButton Then
-        mView.Yaw = mView.Yaw + (X - mDragX) * 0.5
-        mView.Pitch = mView.Pitch + (Y - mDragY) * 0.5
-        If mView.Pitch > 90 Then mView.Pitch = 90
-        If mView.Pitch < -90 Then mView.Pitch = -90
+        TurnView mView, (X - mDragX) * 0.5, (Y - mDragY) * 0.5, mEdges, mEdgeCount
     Else
         mView.PanX = mView.PanX + (X - mDragX)
         mView.PanY = mView.PanY + (Y - mDragY)

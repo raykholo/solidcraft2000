@@ -270,6 +270,17 @@ Function DescribeDialog(ByVal d As TDlg Ptr, ByVal isTop As Boolean) As String
     Return r
 End Function
 
+' Where the middle of the part is in the picture.
+Function PartPlace(ByVal p As Long) As String
+    Dim As Double x, y, z
+    Dim As Long px, py
+    With Parts(p)
+        Middle .edges, .edgeN, x, y, z
+        ToScreen .v, .imgW, .imgH, x, y, z, px, py
+    End With
+    Return ", the part's middle at " & px & ", " & py
+End Function
+
 Function DescribePart(ByVal p As Long, ByVal isActive As Boolean) As String
     Dim As String r
     With Parts(p)
@@ -319,7 +330,7 @@ Function DescribePart(ByVal p As Long, ByVal isActive As Boolean) As String
         Else
             r &= "an empty grid"
         End If
-        r &= ". Seen from yaw " & Int(.v.Yaw) & ", pitch " & Int(.v.Pitch) & Chr(10)
+        r &= ". Seen from yaw " & Int(.v.Yaw) & ", pitch " & Int(.v.Pitch) & IIf(.edgeN > 0, PartPlace(p), "") & Chr(10)
         AddTarget "view", vx + vw \ 2, vy + vh \ 2
     End With
     Return r
@@ -418,7 +429,7 @@ Function DescribeScreen() As String
     If StartPanelShown() Then
         Dim As Long sx, sy, sw, sh, k
         r &= "In the middle, where to start:" & Chr(10)
-        For k = 0 To 1
+        For k = 0 To START_N - 1
             StartButtonRect k, sx, sy, sw, sh
             r &= "  button [" & StartCaption(k) & "] " & StartHint(k) & Chr(10)
             AddTarget StartCaption(k), sx + sw \ 2, sy + sh \ 2

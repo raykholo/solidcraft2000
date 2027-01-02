@@ -1573,16 +1573,17 @@ Function KonamiKey(ByVal k As Long) As Boolean
 End Function
 
 Sub KonamiSpin(ByVal p As Long)
-    Dim As Double t = Timer, y0 = Parts(p).v.Yaw
+    Dim As Double t = Timer
+    Dim As TView v0 = Parts(p).v
     SetFps "60 fps (lying)"
     SetStatus "Cheat activated. Full speed for three seconds."
     Parts(p).spinning = True
     Do While Timer - t < 3 And Timer >= t
-        Parts(p).v.Yaw = y0 + (Timer - t) * 240
+        TurnView Parts(p).v, v0.Yaw + (Timer - t) * 240 - Parts(p).v.Yaw, 0, Parts(p).edges, Parts(p).edgeN
         PartRedraw p
         UIStep
     Loop
-    Parts(p).v.Yaw = y0
+    Parts(p).v = v0
     Parts(p).spinning = False
     PartRedraw p
 End Sub
@@ -1668,7 +1669,9 @@ Sub AppEvent(ByRef ev As UIEvent)
             If p Then
                 CapturePart = p
                 PartMouseDown p, ev
-                If Not Parts(p).inUse Then CapturePart = 0
+                ' A double-click opened a dialog, which got the release. Without
+                ' this, the next click on the toolbar was lost.
+                If Not Parts(p).inUse Or MouseBtn = 0 Then CapturePart = 0
             End If
         End If
     Case EV_MOVE

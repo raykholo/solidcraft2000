@@ -1,6 +1,6 @@
-' start.bas - where to start: two buttons on an empty program, and the samples.
+' start.bas - where to start: three buttons on an empty program, and the samples.
 
-Const START_W = 372, START_H = 154
+Const START_N = 3, START_W = 372, START_H = 206
 
 ' A part nobody has done anything to yet.
 Function Untouched(ByVal p As Long) As Boolean
@@ -17,11 +17,11 @@ Function StartPanelShown() As Boolean
 End Function
 
 Function StartCaption(ByVal k As Long) As String
-    Return IIf(k = 0, "New part", "Open a sample part")
+    Return IIf(k = 0, "New part", IIf(k = 1, "Open a sample part", "Open..."))
 End Function
 
 Function StartHint(ByVal k As Long) As String
-    Return IIf(k = 0, "Sketch a shape, then extrude it into a solid.", "See a finished part, and change its numbers.")
+    Return IIf(k = 0, "Sketch a shape, then extrude it into a solid.", IIf(k = 1, "See a finished part, and change its numbers.", "A part you have already, or a SolidCraft design."))
 End Function
 
 Sub StartRect(ByRef x As Long, ByRef y As Long)
@@ -47,12 +47,12 @@ Sub DrawStartPanel()
     Bevel x, y, START_W, START_H, BEV_RAISED
     GradientH x + 3, y + 3, START_W - 6, DLG_TITLE_H, C_TITLE1, C_TITLE2
     Text x + 8, y + 7, "Welcome to SolidCraft 2000", C_HILITE, True
-    For k = 0 To 1
+    For k = 0 To START_N - 1
         StartButtonRect k, x, y, w, h
         off = IIf(StartDown = k And StartHot = k, 1, 0)
         Fill x, y, w, h, C_FACE
         Bevel x, y, w, h, IIf(off, BEV_PRESSED, BEV_BUTTON)
-        DrawIcon x + 9 + off, y + 7 + off, IIf(k = 0, "New", "Open"), 2
+        DrawIcon x + 9 + off, y + 7 + off, IIf(k = 0, "New", IIf(k = 1, "Shaded", "Open")), 2
         Text x + 54 + off, y + 10 + off, StartCaption(k), C_TEXT, True
         Text x + 54 + off, y + 26 + off, StartHint(k), C_TEXT
         If StartSel = k Then FocusRect x + 4, y + 4, w - 8, h - 8
@@ -62,7 +62,7 @@ End Sub
 Function StartButtonAt(ByVal mx As Long, ByVal my As Long) As Long
     Dim As Long k, x, y, w, h
     If Not StartPanelShown() Then Return -1
-    For k = 0 To 1
+    For k = 0 To START_N - 1
         StartButtonRect k, x, y, w, h
         If mx >= x And mx < x + w And my >= y And my < y + h Then Return k
     Next k
@@ -146,17 +146,18 @@ End Sub
 Sub StartPress(ByVal k As Long)
     StartSel = -1
     If k = 1 Then CmdSample: Exit Sub
+    If k = 2 Then RunCommand "Open": Exit Sub
     If ZCount = 0 Then CmdNew
     StartGone = True
     SetStatus "New part. Sketch a rectangle (R) or a circle (C), then extrude it (E)."
 End Sub
 
-' Tab and the arrows walk over the two buttons, Enter presses one.
+' Tab and the arrows walk over the buttons, Enter presses one.
 Function StartKey(ByRef ev As UIEvent) As Boolean
     If ev.ctrl Or ev.alt Or Not StartPanelShown() Then Return False
     Select Case ev.key
     Case K_TAB, K_DOWN, K_UP
-        StartSel = IIf(StartSel < 0, 0, 1 - StartSel)
+        StartSel = IIf(StartSel < 0, 0, (StartSel + IIf(ev.key = K_UP Or ev.shift, START_N - 1, 1)) Mod START_N)
         Return ev.key = K_TAB           ' the arrows are somebody else's too
     Case K_ENTER, K_SPACE
         If StartSel >= 0 Then StartPress StartSel: Return True

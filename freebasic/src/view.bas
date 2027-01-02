@@ -80,6 +80,32 @@ Sub FitView(ByRef v As TView, ByVal vw As Long, ByVal vh As Long, ByVal e As TEd
     v.PanY = (minY + maxY) / 2 * v.Zoom
 End Sub
 
+' The middle of the part: of the box around its edges. An empty part's is the origin.
+Sub Middle(ByVal e As TEdge Ptr, ByVal n As Long, ByRef x As Double, ByRef y As Double, ByRef z As Double)
+    Dim As Long i
+    Dim As Double x0 = 1E+30, x1 = -1E+30, y0 = 1E+30, y1 = -1E+30, z0 = 1E+30, z1 = -1E+30, skip0, skip1
+    x = 0: y = 0: z = 0
+    If n = 0 Then Exit Sub
+    For i = 0 To n - 1
+        GrowBox e[i].X1, e[i].Y1, x0, x1, y0, y1: GrowBox e[i].Z1, 0, z0, z1, skip0, skip1
+        GrowBox e[i].X2, e[i].Y2, x0, x1, y0, y1: GrowBox e[i].Z2, 0, z0, z1, skip0, skip1
+    Next i
+    x = (x0 + x1) / 2: y = (y0 + y1) / 2: z = (z0 + z1) / 2
+End Sub
+
+' Turns the view about the middle of the part, which stays where it is on the screen.
+Sub TurnView(ByRef v As TView, ByVal dYaw As Double, ByVal dPitch As Double, ByVal e As TEdge Ptr, ByVal n As Long)
+    Dim As Double x, y, z, ax, ay, bx, by
+    Middle e, n, x, y, z
+    ProjectRaw v, x, y, z, ax, ay
+    v.Yaw += dYaw: v.Pitch += dPitch
+    If v.Pitch > 90 Then v.Pitch = 90
+    If v.Pitch < -90 Then v.Pitch = -90
+    ProjectRaw v, x, y, z, bx, by
+    v.PanX += (ax - bx) * v.Zoom
+    v.PanY += (by - ay) * v.Zoom
+End Sub
+
 Sub DrawEdge(ByRef v As TView, ByVal vw As Long, ByVal vh As Long, ByRef e As TEdge)
     Dim As Long ax, ay, bx, by
     ToScreen v, vw, vh, e.X1, e.Y1, e.Z1, ax, ay

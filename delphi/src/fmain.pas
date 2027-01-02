@@ -111,7 +111,7 @@ var
 
 implementation
 
-uses Types, Math, uModel, uDocs, uArt, uCommands, uAdaptive, uStability, uSettings, uLook, uProof,
+uses Types, Math, uModel, uView, uDocs, uArt, uCommands, uAdaptive, uStability, uSettings, uLook, uProof,
   fDialogs, fUpdate {$IFDEF LCLCocoa}, CocoaConfig{$ENDIF};
 
 const
@@ -988,22 +988,22 @@ end;
 procedure TMainForm.KonamiSpin(p: TPartWindow);
 var
   t: QWord;
-  y0: Double;
+  v0: TView;
 begin
   t := GetTickCount64;
-  y0 := p.View.Yaw;
+  v0 := p.View;
   p.Spinning := True;
   SetFpsText('60 fps (lying)');
   SetStatusText('Cheat activated. Full speed for three seconds.');
   while GetTickCount64 - t < 3000 do
   begin
-    p.View.Yaw := y0 + (GetTickCount64 - t) / 1000 * 240;
+    p.Turn(v0.Yaw + (GetTickCount64 - t) / 1000 * 240 - p.View.Yaw, 0);
     p.Redraw;
     p.Update;
     Application.ProcessMessages;
     if not p.Visible then Exit;
   end;
-  p.View.Yaw := y0;
+  p.View := v0;
   p.Spinning := False;
   p.Redraw;
   SetFpsText('60 fps (lying)');

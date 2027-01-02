@@ -88,6 +88,30 @@ Public Sub FitView(v As TView, pic As PictureBox, e() As TEdge, ByVal n As Long)
     v.PanY = (minY + maxY) / 2 * v.Zoom
 End Sub
 
+' Turns the view about the middle of the part, which stays where it is on the
+' screen. An empty part turns about the origin.
+Public Sub TurnView(v As TView, ByVal dYaw As Double, ByVal dPitch As Double, e() As TEdge, ByVal n As Long)
+    Dim i As Long, ax As Double, ay As Double, bx As Double, by As Double, skip0 As Double, skip1 As Double
+    Dim x0 As Double, x1 As Double, y0 As Double, y1 As Double, z0 As Double, z1 As Double
+    If n > 0 Then
+        x0 = e(0).X1: x1 = x0: y0 = e(0).Y1: y1 = y0: z0 = e(0).Z1: z1 = z0
+    End If
+    For i = 0 To n - 1
+        GrowBox e(i).X1, e(i).Y1, x0, x1, y0, y1
+        GrowBox e(i).Z1, 0, z0, z1, skip0, skip1
+        GrowBox e(i).X2, e(i).Y2, x0, x1, y0, y1
+        GrowBox e(i).Z2, 0, z0, z1, skip0, skip1
+    Next i
+    ProjectRaw v, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, ax, ay
+    v.Yaw = v.Yaw + dYaw
+    v.Pitch = v.Pitch + dPitch
+    If v.Pitch > 90 Then v.Pitch = 90
+    If v.Pitch < -90 Then v.Pitch = -90
+    ProjectRaw v, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, bx, by
+    v.PanX = v.PanX + (ax - bx) * v.Zoom
+    v.PanY = v.PanY + (by - ay) * v.Zoom
+End Sub
+
 Private Sub GrowBox(ByVal x As Double, ByVal y As Double, minX As Double, maxX As Double, minY As Double, maxY As Double)
     If x < minX Then minX = x
     If x > maxX Then maxX = x

@@ -6,7 +6,7 @@ key Tab
 type_ -5
 key Return
 sleep 2
-shot d01-refused
+# no picture here: without a window manager the message is behind the main window
 key Return
 sleep 2
 shot d02-again

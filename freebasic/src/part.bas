@@ -705,10 +705,7 @@ Sub PartMouseMove(ByVal p As Long, ByRef ev As UIEvent)
         Case 1, 2
             If ev.x = .dragX And ev.y = .dragY Then Exit Sub
             If .dragKind = 1 Then
-                .v.Yaw += (ev.x - .dragX) * 0.5
-                .v.Pitch += (ev.y - .dragY) * 0.5
-                If .v.Pitch > 90 Then .v.Pitch = 90
-                If .v.Pitch < -90 Then .v.Pitch = -90
+                TurnView .v, (ev.x - .dragX) * 0.5, (ev.y - .dragY) * 0.5, .edges, .edgeN
             Else
                 .v.PanX += ev.x - .dragX
                 .v.PanY += ev.y - .dragY

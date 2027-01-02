@@ -34,7 +34,7 @@ key enter
 look
 shot $pics/s02_exported.bmp
 quit"
-  want defaults 'button [New part]'; want defaults 'button [Open a sample part]'
+  want defaults 'button [New part]'; want defaults 'button [Open a sample part]'; want defaults 'button [Open...]'
   want defaults "Saved $HOME/Documents/Part1.sc2"; want defaults 'Exported 12 triangles'
   there defaults "$HOME/Documents/Part1.sc2"
   [ "$(stat -c %s "$HOME/Documents/Part1.stl")" = 684 ] || { echo "FAIL defaults: the STL isn't a box"; touch "$work/failed"; }
@@ -242,6 +242,22 @@ quit"
   [ "$(grep -c 'Dialog "Sketch Rectangle", on top' "$work/numbers.txt")" -ge 1 ] || { echo "FAIL numbers: the box didn't come back"; touch "$work/failed"; }
 }
 
+turning() {  # the part turns on the spot, and the toolbar works after a double-click
+  home turning
+  run turning <<< "click New part
+key r enter e enter f
+look
+drag 400 200 520 260
+look
+doubleclick Extrude1
+key enter
+click Save Part
+look
+quit"
+  [ "$(grep -o 'middle at [0-9]*, [0-9]*' "$work/turning.txt" | sort -u | wc -l)" = 1 ] || { echo "FAIL turning: the part moved: $(grep -o 'middle at [0-9, ]*' "$work/turning.txt" | tr '\n' ' ')"; touch "$work/failed"; }
+  want turning 'Dialog "Save As", on top'
+}
+
 help_() {  # the joke, and then the help
   home help_
   run help_ <<< "menu Help > Contents
@@ -252,7 +268,7 @@ quit"
   want help_ "Cannot find the file 'SOLIDCRAFT.HLP'"; want help_ 'makes the STL file for a 3D printer'
 }
 
-all="numbers help_ defaults documents sample opening saving update byitself silent settings"
+all="turning numbers help_ defaults documents sample opening saving update byitself silent settings"
 for t in $all; do ( $t ) & done
 wait
 if [ -e "$work/failed" ]; then

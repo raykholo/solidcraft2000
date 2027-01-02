@@ -95,6 +95,7 @@ type
     procedure ViewIso;
     procedure ZoomFit;
     procedure Regen;
+    procedure Turn(dYaw, dPitch: Double);
     procedure ZoomBy(k: Double);
     procedure ToggleMinimize;
     procedure SelectFeature(i: Integer);
@@ -526,12 +527,7 @@ begin
   if (FDrag <> 1) and (FDrag <> 2) then Exit;
   if (X = FDragX) and (Y = FDragY) then Exit;
   if FDrag = 1 then
-  begin
-    View.Yaw := View.Yaw + (X - FDragX) * 0.5;
-    View.Pitch := View.Pitch + (Y - FDragY) * 0.5;
-    if View.Pitch > 90 then View.Pitch := 90;
-    if View.Pitch < -90 then View.Pitch := -90;
-  end
+    Turn((X - FDragX) * 0.5, (Y - FDragY) * 0.5)
   else
   begin
     View.PanX := View.PanX + X - FDragX;
@@ -596,6 +592,11 @@ procedure TPartWindow.ZoomFit;
 begin
   FitView(View, FBack.Width, FBack.Height, FEdges, FEdgeN);
   Redraw;
+end;
+
+procedure TPartWindow.Turn(dYaw, dPitch: Double);
+begin
+  TurnView(View, dYaw, dPitch, FEdges, FEdgeN);
 end;
 
 procedure TPartWindow.Regen;
