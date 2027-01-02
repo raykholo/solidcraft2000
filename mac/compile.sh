@@ -15,7 +15,7 @@ cd "$ROOT/delphi"
 
 compile() {   # log, then what to compile
   local log=$1; shift
-  if fpc -P"$CPU" -Tdarwin -MObjFPC -Scghi -O2 -WM$MINIMUM "-XR$SDK" -k-ld_classic -Fusrc -Fisrc \
+  if fpc -P"$CPU" -Tdarwin -MObjFPC -Scghi -O2 -WM$MINIMUM "-XR$SDK" -Fusrc -Fisrc \
       "-Fu$L/components/lazutils" "-Fi$L/components/lazutils" "$@" > "$log" 2>&1; then
     grep -i "^ld: warning" "$log" | sort -u | head -5 || true
   else
@@ -30,6 +30,7 @@ compile "$D/program.txt" -dLCL -dLCLcocoa -dcocoa -dNoCarbon \
   "-Fu$L/lcl" "-Fu$L/lcl/widgetset" "-Fu$L/lcl/nonwin32" "-Fu$L/lcl/forms" "-Fi$L/lcl/include" \
   "-Fu$L/lcl/interfaces/cocoa" "-Fi$L/lcl/interfaces/cocoa" "-Fu$L/components/freetype" \
   "-FU$D/units" "-o$D/$EXE" SolidCraft2000.lpr
+[ "$CPU" != x86_64 ] || python3 "$MAC/hide-unwind.py" "$D/$EXE"
 exit 0
 lipo -info "$D/$EXE"
 
