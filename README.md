@@ -404,8 +404,8 @@ ISCC.exe /DAppVer=1.3.0 /DSrc=..\build\Build /DOut=..\build setup\SolidCraft2000
 
 **On GitHub**, every push builds on a Windows runner (`.github/workflows/build.yml`,
 which runs `tools/ci/build.ps1`), fails if the UPX-packed EXE no longer fits
-on a floppy, and then runs the smoke test and a first start with every default
-(`tools/ci/firstrun.py`), keeping their screenshots. It then builds Setup and
+on a floppy. The smoke test comes next, then a first start with every default
+(`tools/ci/firstrun.py`); both keep their screenshots. It then builds Setup and
 tests it (`tools/ci/setuptest.py`): the wizard's pages in light and dark mode, a
 silent install without an administrator, a part opened from the command line and
 with a double-click, the upgrade from 1.2.0, and the uninstall. A `v*` tag publishes the zip, Setup, and the floppy image as
