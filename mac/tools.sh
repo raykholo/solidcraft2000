@@ -22,7 +22,10 @@ get "$LAZARUS_URL" $LAZARUS_SHA256 "$DIR/lazarus.tar.gz"
 
 if [ "$(fpc -iV 2>/dev/null || true)" != 3.2.4 ]; then
   hdiutil attach "$DIR/fpc.dmg" -nobrowse -readonly -mountpoint "$DIR/fpc" >/dev/null
-  sudo installer -pkg "$DIR/fpc/fpc-3.2.4.intelarm64-macosx/fpc-3.2.4-intelarm64-macosx.pkg" -target /
+  PKG=$(find "$DIR/fpc" -maxdepth 3 -name "*.pkg" -prune | head -1)
+  [ -n "$PKG" ] || { echo "no installer package in Free Pascal's disk image:"; find "$DIR/fpc" -maxdepth 3; exit 1; }
+  echo "installing $PKG"
+  sudo installer -pkg "$PKG" -target /
   hdiutil detach "$DIR/fpc" >/dev/null
 fi
 [ -d "$DIR/lazarus/lcl" ] || tar -xzf "$DIR/lazarus.tar.gz" -C "$DIR"
