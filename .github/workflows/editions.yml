@@ -10,7 +10,7 @@ name: Editions
 
 on:
   push:
-    branches: ["**"]
+    branches: [main]
     paths: ["delphi/**", "freebasic/**", "linux/**", "samples/**", "src/SolidCraft2000.ico", "LICENSE", "NOTICE", ".github/workflows/editions.yml"]
   pull_request:
     paths: ["delphi/**", "freebasic/**", "linux/**", "samples/**", "src/SolidCraft2000.ico", "LICENSE", "NOTICE", ".github/workflows/editions.yml"]
@@ -377,10 +377,12 @@ jobs:
           chmod +x freebasic/build/sc2000 freebasic/build/arm/sc2000
           freebasic/mkdist.sh --pack-only
           cp freebasic/dist/*.tar.gz art/linux-packages-x86_64/* art/linux-packages-aarch64/* dist-out/
+          # the source that goes with the program every AppImage starts with
+          bash linux/appimage-loader/loader.sh source dist-out
           cd dist-out
           v=$(bash ../linux/version.sh)
           for f in SolidCraft2000-Linux-$v.tar.gz solidcraft2000_${v}_{amd64,arm64}.deb SolidCraft2000-$v-linux-{x86_64,aarch64}.AppImage{,.zsync}; do test -s "$f"; done
-          test "$(ls | wc -l)" = 7
+          test "$(ls | wc -l)" = 8
           sha256sum * > ../SHA256SUMS-linux.txt
           mv ../SHA256SUMS-linux.txt . && cat SHA256SUMS-linux.txt
       - uses: actions/upload-artifact@v7

@@ -18,5 +18,10 @@ done
 for a in "$out"/*.AppImage; do
   grep -aq "gh-releases-zsync|raykholo|solidcraft2000|latest|SolidCraft2000-\*-linux-" "$a" || { echo "check.sh: $a has no update data" >&2; exit 1; }
   grep -aqx "Filename: $(basename "$a")" "$a.zsync"
+  # the loader's notice and the LGPL text are inside, where a user can read them
+  (cd "$tmp" && "$(realpath "$a")" --appimage-extract 'usr/share/doc/*' > /dev/null)
+  d=$tmp/squashfs-root/usr/share/doc/solidcraft2000/appimage-loader
+  cmp "$d/NOTICE.txt" "$here/appimage-loader/NOTICE.txt"
+  diff -r "$d/licenses" "$here/appimage-loader/licenses"
 done
 echo "check: ok"

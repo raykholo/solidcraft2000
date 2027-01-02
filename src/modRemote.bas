@@ -677,7 +677,7 @@ Private Function DescribeForm(f As Form, ByVal bTop As Boolean, Optional ByVal s
             Else
                 If ctl.Value Then txt(n) = txt(n) & " (ticked)"
             End If
-            If Not ctl.Enabled Then txt(n) = txt(n) & " (greyed out)"
+            If Not ctl.Enabled Then txt(n) = txt(n) & " (grayed out)"
             If ctl.hWnd = GetFocus() Then txt(n) = txt(n) & " (has the focus)"
             CentreOf ctl.hWnd, x, y
             AddTarget cap, x, y
@@ -768,7 +768,7 @@ Private Function DescribeMenus(ByVal bOpen As Boolean) As String
             st = GetMenuState(hSub, i, MF_BYPOSITION)
             If (st And MF_SEPARATOR) = 0 Then
                 s = MenuText(hSub, i)
-                r = r & "  " & IIf(st And MF_CHECKED, "[x] ", "") & Clean(Replace(s, vbTab, "   (")) & IIf(InStr(s, vbTab) > 0, ")", "") & IIf(st And MF_GRAYED, " (greyed out)", "") & vbCrLf
+                r = r & "  " & IIf(st And MF_CHECKED, "[x] ", "") & Clean(Replace(s, vbTab, "   (")) & IIf(InStr(s, vbTab) > 0, ")", "") & IIf(st And MF_GRAYED, " (grayed out)", "") & vbCrLf
             End If
         Next i
     End If

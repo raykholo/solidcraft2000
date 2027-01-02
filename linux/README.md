@@ -12,6 +12,7 @@ a release tag attaches them to that release.
 | `tree.sh` | Lays out the installed program: what both packages have in common. A missing icon, sample, or license stops it |
 | `deb.sh` | Makes `solidcraft2000_<version>_<arch>.deb`, with what it needs worked out by `dpkg-shlibdeps` |
 | `appimage.sh` | Makes `SolidCraft2000-<version>-linux-<arch>.AppImage` and its `.zsync` file, with pinned tools |
+| `appimage-loader/` | The small program every AppImage starts with: `loader.sh` gets one exact version of it, its licenses, and its source. The folder works on its own, so other programs can use a copy |
 | `check.sh` | Checks the menu entry, the AppStream file, the file types, the icons, and the packages |
 | `share/` | The menu entry, the file types, the AppStream file, the manual page, and the copyright file |
 | `icons/mkicons.py` | Draws the icons, each size for itself. `--check` fails if the committed ones aren't what it draws |
@@ -28,8 +29,9 @@ bash linux/appimage.sh freebasic/build/sc2000 out
 bash linux/check.sh freebasic/build/sc2000 out
 ```
 
-Both packages are made on the kind of computer they're for. Nothing else is
-bundled: the program needs libX11 and the C library, which the system has.
+Both packages are made on the kind of computer they're for. An AppImage starts
+with the AppImage project's loader, a separate program
+(`appimage-loader/NOTICE.txt`). Nothing else is bundled: our program needs libX11 and the C library, which the system has.
 `curl` (SolidCraft Update) and `xdg-open` (its Get it button) are used if
 they're there.
 

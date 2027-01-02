@@ -3,7 +3,7 @@
 SolidCraft 2000, ported to FreeBASIC. It runs on 64-bit PC Linux and on
 an original Raspberry Pi from 2014 (ARMv6, 512 MB). There's no toolkit:
 every window, menu, and button is drawn by the program itself in the Windows
-2000 style (grey-teal, with a Y2K sticker), in its own pixel font, so it
+2000 style (gray-teal, with a Y2K sticker), in its own pixel font, so it
 looks the same on every machine. `.sc2` files are byte for byte the Windows
 version's, both ways, and `.sc98` parts from SolidCraft 98 open and are
 upgraded.
