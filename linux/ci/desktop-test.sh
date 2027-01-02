@@ -8,12 +8,14 @@
 # (linux/ci/deps.sh installs what it needs)
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-new=$(ls "$1"/solidcraft2000_*_"$(dpkg --print-architecture)".deb); old=$(ls "$2"/solidcraft2000_*_"$(dpkg --print-architecture)".deb)
-app=$(ls "$1"/SolidCraft2000-*-linux-"$(uname -m)".AppImage)
+# whole paths: apt takes folder/name.deb for the name of a package
+new=$(ls "$(realpath "$1")"/solidcraft2000_*_"$(dpkg --print-architecture)".deb); old=$(ls "$(realpath "$2")"/solidcraft2000_*_"$(dpkg --print-architecture)".deb)
+app=$(ls "$(realpath "$1")"/SolidCraft2000-*-linux-"$(uname -m)".AppImage)
 pics=$(realpath -m "$3"); mkdir -p "$pics"; rm -f "$pics"/*.png
 v=$(dpkg-deb -f "$new" Version); vold=$(dpkg-deb -f "$old" Version)
 H=/home/tester; C=$H/.config/SolidCraft2000/settings.ini
 bad=0
+apt_() { apt-get install -y -qq "$1" > /tmp/apt.log 2>&1 || tail -5 /tmp/apt.log; }
 ok() { echo "ok:   $*"; }
 fail() { echo "FAIL: $*"; bad=1; }
 is() { if eval "$2"; then ok "$1"; else fail "$1"; fi; }
@@ -69,7 +71,7 @@ at() {          # x y: clicks there, in the program's window
 setting() { sed -n "s/^$1=//p" $C 2>/dev/null; }
 
 # ---- an older version: installed, then started from the menu ----
-apt-get install -y -qq "$old" > /tmp/apt.log 2>&1; is "the $vold package installs" "[ \"\$(dpkg-query -W -f='\${Version}' solidcraft2000)\" = $vold ]"
+apt_ "$old"; is "the $vold package installs" "[ \"\$(dpkg-query -W -f='\${Version}' solidcraft2000)\" = $vold ]"
 is "nothing is missing that it needs" "! ldd /usr/bin/solidcraft2000 | grep -q 'not found'"
 look light
 menu() {        # the menu, its Graphics, and the pointer on SolidCraft 2000
@@ -93,7 +95,7 @@ g1=$(geo); quit
 is "the settings are kept" "[ \"\$(setting update-daily)\" = 0 ] && [ \"\$(setting window-width)\" = 1000 ]"
 
 # ---- the upgrade ----
-apt-get install -y -qq "$new" > /tmp/apt.log 2>&1; is "the $v package takes its place" "[ \"\$(dpkg-query -W -f='\${Version}' solidcraft2000)\" = $v ]"
+apt_ "$new"; is "the $v package takes its place" "[ \"\$(dpkg-query -W -f='\${Version}' solidcraft2000)\" = $v ]"
 X="SC2000_UPDATE_TEST=$v" run solidcraft2000
 g2=$(geo); is "the window is where it was ($g1)" "[ \"$g1\" = \"$g2\" ]"
 key alt+h d; sleep 1; pic upgrade
