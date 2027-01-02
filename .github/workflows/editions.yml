@@ -1,17 +1,19 @@
 name: Editions
 
 # Builds the Delphi Edition (Windows, Linux, Raspberry Pi) and the FreeBASIC
-# version (Linux, Raspberry Pi), runs each on a virtual screen, and packs the
-# release downloads. The Pi builds run in an emulated ARMv6 Raspberry Pi OS.
+# version (Linux on a PC and on 64-bit ARM, Raspberry Pi), runs each on a
+# virtual screen, and packs the release downloads. The Pi builds run in an
+# emulated ARMv6 Raspberry Pi OS. The Linux packages (.deb, AppImage) are
+# tried out from installing to removing, on Ubuntu 22.04, 24.04, and Debian 12.
 # Run it by hand with a release tag (such as v1.2) to attach the downloads
 # to that release.
 
 on:
   push:
-    branches: ["**"]
-    paths: ["delphi/**", "freebasic/**", "samples/**", "LICENSE", "NOTICE", ".github/workflows/editions.yml"]
+    branches: [main]
+    paths: ["delphi/**", "freebasic/**", "linux/**", "samples/**", "src/SolidCraft2000.ico", "LICENSE", "NOTICE", ".github/workflows/editions.yml"]
   pull_request:
-    paths: ["delphi/**", "freebasic/**", "samples/**", "LICENSE", "NOTICE", ".github/workflows/editions.yml"]
+    paths: ["delphi/**", "freebasic/**", "linux/**", "samples/**", "src/SolidCraft2000.ico", "LICENSE", "NOTICE", ".github/workflows/editions.yml"]
   workflow_dispatch:
     inputs:
       release:
@@ -170,20 +172,22 @@ jobs:
       - name: Get FreeBASIC
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libncurses-dev libx11-dev libxext-dev libxrender-dev libxrandr-dev libxpm-dev libffi-dev imagemagick > /dev/null
+          sudo apt-get install -y -qq libncurses-dev libx11-dev libxext-dev libxrender-dev libxrandr-dev libxpm-dev libffi-dev imagemagick \
+              xvfb openbox xdotool wmctrl x11-utils x11-xserver-utils > /dev/null
           curl -sSLo fb.tar.xz "$FB_URL"
           echo "$FB_SHA256  fb.tar.xz" | sha256sum -c -
           tar xf fb.tar.xz && (cd FreeBASIC-1.10.1-ubuntu-22.04-x86_64 && sudo ./install.sh -i > /dev/null)
           rm -rf fb.tar.xz FreeBASIC-1.10.1-ubuntu-22.04-x86_64
       - name: Build
-        working-directory: freebasic
         run: |
-          mkdir -p build/arm
-          fbc -w all -exx src/sc2000.bas -x build/sc2000 2>&1 | grep -v "warning 38" || true
-          strip build/sc2000 && ls -la build/sc2000
-          # the Pi build starts here: fbc writes the C for ARMv6
-          fbc -target linux-arm -arch armv6 -gen gcc -r -m sc2000 src/sc2000.bas -o build/arm/sc2000.c 2>&1 | grep -v "warning 38" || true
-          ls -la build/arm/sc2000.c
+          # fbc writes the program as C for each kind of computer; the ARM jobs compile theirs.
+          # The older version is the same program with a lower number, for the upgrade test.
+          mkdir -p freebasic/build/c freebasic/build/old
+          for a in x86_64 aarch64 armv6; do bash freebasic/tools/emit-c.sh $a freebasic/build/c/$a.c; done
+          for a in x86_64 aarch64; do bash linux/ci/older.sh $a freebasic/build/c/older-$a.c; done
+          cd freebasic
+          bash tools/link.sh build/c/x86_64.c build/sc2000 /usr/local/lib/freebasic/linux-x86_64
+          bash tools/link.sh build/c/older-x86_64.c build/old/sc2000 /usr/local/lib/freebasic/linux-x86_64
       - name: Check the model and the geometry
         working-directory: freebasic
         run: |
@@ -193,42 +197,28 @@ jobs:
           grep -q "^ALL OK" tests/out/core.txt
       - name: Run the UI scripts headless
         working-directory: freebasic
+        run: bash tests/ui-all.sh build/sc2000 tests/out
+      - name: The remote control
+        working-directory: freebasic
+        run: bash tests/remote-tutor.sh build/sc2000
+      - name: The first minute, the errors, SolidCraft Update, and the settings
+        working-directory: freebasic
+        run: bash tests/standards.sh build/sc2000 tests/out
+      - name: The real window (its icon, size, and place, a small screen, 125 %)
+        working-directory: freebasic
+        run: bash tests/window.sh build/sc2000 tests/out
+      - name: Screenshots to PNG
+        if: always()
         run: |
-          mkdir -p tests/home/Documents tests/out
-          cp ../samples/* tests/home/Documents/
-          export HOME=$PWD/tests/home
-          # first look
-          timeout 120 ./build/sc2000 --headless --splash-shot tests/out/splash.bmp --log tests/out/log1.txt --script tests/ui1.txt
-          # the blue screen, brought forward (before anything installs the Stability Pack)
-          timeout 120 ./build/sc2000 --headless --crashtest --log tests/out/log15.txt --script tests/ui15.txt
-          grep -q "blue screen (scheduled)" tests/out/log15.txt
-          # a fillet, a chamfer, a hole pattern, undo and redo, a sketch on a side face
-          timeout 180 ./build/sc2000 --headless --log tests/out/log13.txt --script tests/ui13.txt
-          grep -q "status: Fillet1 created: R 3 mm, top edges of Extrude1" tests/out/log13.txt
-          grep -q "status: Chamfer1 created: 2 mm x 45" tests/out/log13.txt
-          grep -q "status: Hole1 created: 6 x D 5 mm" tests/out/log13.txt
-          grep -q "status: Undone: Add Hole1" tests/out/log13.txt
-          grep -q "status: Redone: Add Hole1" tests/out/log13.txt
-          grep -q "on Extrude1 front" tests/out/log13.txt
-          # .sc2 and .sc98 parts, sheet metal, the flat pattern, both wizards, the Stability Pack
-          timeout 180 ./build/sc2000 --headless --log tests/out/log14.txt --script tests/ui14.txt
-          grep -q "msgbox: This part was made in SolidCraft 98" tests/out/log14.txt
-          grep -q "status: Unfolded. Flat pattern saved as .*SHEETM~1.DXF" tests/out/log14.txt
-          grep -q "^bend table wizard" tests/out/log14.txt
-          grep -q "^upgrade wizard" tests/out/log14.txt
-          grep -q "msgbox: Changing the K-factor" tests/out/log14.txt
-          grep -q "msgbox: The Stability Pack has been installed" tests/out/log14.txt
-          test -s "tests/home/Documents/SHEETM~1.DXF"
-          # a SolidCraft design with a fillet
-          timeout 120 ./build/sc2000 --headless --log tests/out/log16.txt --script tests/ui16.txt
-          # the remote control
-          bash tests/remote-tutor.sh build/sc2000
-          for f in tests/out/*.bmp; do convert "$f" "${f%.bmp}.png" && rm "$f"; done
-          ls tests/out
+          cd freebasic/tests/out
+          for f in *.bmp; do [ -f "$f" ] && convert "$f" "${f%.bmp}.png" && rm "$f"; done || true
+          ls
       - uses: actions/upload-artifact@v7
         with: { name: freebasic-linux, path: freebasic/build/sc2000 }
       - uses: actions/upload-artifact@v7
-        with: { name: freebasic-pi-c, path: freebasic/build/arm/sc2000.c }
+        with: { name: freebasic-older, path: freebasic/build/old/sc2000 }
+      - uses: actions/upload-artifact@v7
+        with: { name: freebasic-c, path: freebasic/build/c }
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: freebasic-linux-screens, path: freebasic/tests/out }
@@ -240,7 +230,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        with: { name: freebasic-pi-c, path: freebasic/build/arm }
+        with: { name: freebasic-c, path: freebasic/build/c }
       - name: Emulate ARM
         run: docker run --privileged --rm docker.io/tonistiigi/binfmt --install arm
       - name: FreeBASIC's runtime for ARMv6, from the cache
@@ -248,7 +238,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: freebasic/rtlib-armv6
-          key: fb-rtlib-armv6-1.10.1-${{ hashFiles('freebasic/tools/arm-rtlib.sh') }}
+          key: fb-rtlib-armv6-1.10.1-${{ hashFiles('freebasic/tools/rtlib.sh') }}
       - name: Compile and link in Raspberry Pi OS (ARMv6)
         working-directory: freebasic
         run: |
@@ -257,8 +247,9 @@ jobs:
             export DEBIAN_FRONTEND=noninteractive
             apt-get update -qq
             apt-get install -y -qq build-essential curl ca-certificates libncurses-dev libx11-dev libxext-dev libxrender-dev libxrandr-dev libxpm-dev libffi-dev libgpm-dev xz-utils > /dev/null
-            if [ "$BUILD_RT" = true ]; then bash tools/arm-rtlib.sh /w/rtlib-armv6; fi
-            bash tools/arm-link.sh build/arm/sc2000.c build/arm/sc2000 /w/rtlib-armv6'
+            if [ "$BUILD_RT" = true ]; then bash tools/rtlib.sh /w/rtlib-armv6; fi
+            mkdir -p build/arm
+            bash tools/link.sh build/c/armv6.c build/arm/sc2000 /w/rtlib-armv6'
       - name: Run a UI script on the Pi build (emulated ARMv6)
         working-directory: freebasic
         run: |
@@ -266,7 +257,7 @@ jobs:
           cp ../samples/* tests/home/Documents/
           # a fillet, a chamfer, a hole pattern, undo and redo, in the emulated Pi
           docker run --rm --platform linux/arm/v6 -v "$PWD":/w -w /w -e HOME=/w/tests/home $PI_IMAGE bash -c '
-            apt-get update -qq && apt-get install -y -qq --no-install-recommends libx11-6 libxext6 libxrender1 libxrandr2 libxpm4 libffi7 libgpm2 libtinfo6 libncurses6 > /dev/null
+            apt-get update -qq && apt-get install -y -qq --no-install-recommends libx11-6 > /dev/null
             timeout 900 ./build/arm/sc2000 --headless --log tests/out/log13.txt --script tests/ui13.txt'
           grep -q "status: Chamfer1 created: 2 mm x 45" tests/out/log13.txt
           grep -q "status: Redone: Add Hole1" tests/out/log13.txt
@@ -283,8 +274,94 @@ jobs:
         if: always()
         with: { name: freebasic-pi-screens, path: freebasic/tests/out }
 
-  package:
-    needs: [delphi-linux, delphi-windows, delphi-pi, freebasic-linux, freebasic-pi]
+  # The .deb and the AppImage, each made on the kind of computer it's for.
+  linux-packages:
+    needs: freebasic-linux
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-22.04 }
+          - { arch: aarch64, runner: ubuntu-22.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { path: art, pattern: "freebasic-*" }
+      - name: Get the tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq dpkg-dev zsync file desktop-file-utils appstream libxml2-utils gcc make curl \
+              libncurses-dev libx11-dev libxext-dev libxrender-dev libxrandr-dev libxpm-dev libffi-dev libgpm-dev > /dev/null
+      - name: FreeBASIC's runtime for 64-bit ARM, from the cache
+        if: matrix.arch == 'aarch64'
+        id: rtlib
+        uses: actions/cache@v4
+        with:
+          path: rtlib-aarch64
+          key: fb-rtlib-aarch64-1.10.1-${{ hashFiles('freebasic/tools/rtlib.sh') }}
+      - name: Build FreeBASIC's runtime for 64-bit ARM
+        if: matrix.arch == 'aarch64' && steps.rtlib.outputs.cache-hit != 'true'
+        run: bash freebasic/tools/rtlib.sh rtlib-aarch64
+      - name: Compile and link on 64-bit ARM, and run a UI script there
+        if: matrix.arch == 'aarch64'
+        run: |
+          mkdir -p build/old
+          bash freebasic/tools/link.sh art/freebasic-c/aarch64.c build/sc2000 rtlib-aarch64
+          bash freebasic/tools/link.sh art/freebasic-c/older-aarch64.c build/old/sc2000 rtlib-aarch64
+          bash freebasic/tests/ui-all.sh "$PWD/build/sc2000" /tmp/screens
+      - name: The x86-64 program, as tested
+        if: matrix.arch == 'x86_64'
+        run: |
+          mkdir -p build/old
+          cp art/freebasic-linux/sc2000 build/sc2000
+          cp art/freebasic-older/sc2000 build/old/sc2000
+          chmod +x build/sc2000 build/old/sc2000
+      - name: Pack
+        run: |
+          bash linux/deb.sh build/sc2000 out
+          bash linux/appimage.sh build/sc2000 out
+          bash linux/deb.sh build/old/sc2000 older
+          ls -la out older
+      - name: Check the menu entry, the file types, the icons, and the packages
+        run: bash linux/check.sh build/sc2000 out
+      - uses: actions/upload-artifact@v7
+        with: { name: "linux-packages-${{ matrix.arch }}", path: out }
+      - uses: actions/upload-artifact@v7
+        with: { name: "linux-older-${{ matrix.arch }}", path: older }
+
+  # Installed, used, upgraded, and removed on a small desktop with an empty home.
+  linux-desktop:
+    needs: linux-packages
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64]
+        system: ["ubuntu:22.04", "ubuntu:24.04", "debian:12"]
+    runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-22.04-arm' || 'ubuntu-22.04' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: "linux-packages-${{ matrix.arch }}", path: out }
+      - uses: actions/download-artifact@v8
+        with: { name: "linux-older-${{ matrix.arch }}", path: older }
+      - name: Use the packages on ${{ matrix.system }}
+        id: test
+        run: |
+          name=$(tr -d : <<< "${{ matrix.system }}")-${{ matrix.arch }}
+          # the Ubuntu 24.04 ones on a PC are the pictures to look at
+          [ "$name" = ubuntu24.04-x86_64 ] && echo "name=linux-pictures" >> "$GITHUB_OUTPUT" || echo "name=linux-pictures-$name" >> "$GITHUB_OUTPUT"
+          docker run --rm --init --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor:unconfined -v "$PWD":/r -w /r \
+              docker.io/library/${{ matrix.system }} bash -c 'bash linux/ci/deps.sh && timeout 600 bash linux/ci/desktop-test.sh out older pictures'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "${{ steps.test.outputs.name }}", path: pictures }
+
+  # Every Linux download in one artifact, with its checksums.
+  linux-downloads:
+    needs: [freebasic-linux, freebasic-pi, linux-packages, linux-desktop]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -294,16 +371,51 @@ jobs:
         with: { path: art }
       - name: Pack
         run: |
-          mkdir -p delphi/build/arm delphi/build/win freebasic/build/arm dist-out
+          mkdir -p freebasic/build/arm dist-out
+          cp art/freebasic-linux/sc2000 freebasic/build/sc2000
+          cp art/freebasic-pi/sc2000 freebasic/build/arm/sc2000
+          chmod +x freebasic/build/sc2000 freebasic/build/arm/sc2000
+          freebasic/mkdist.sh --pack-only
+          cp freebasic/dist/*.tar.gz art/linux-packages-x86_64/* art/linux-packages-aarch64/* dist-out/
+          # the source that goes with the program every AppImage starts with
+          bash linux/appimage-loader/loader.sh source dist-out
+          cd dist-out
+          v=$(bash ../linux/version.sh)
+          for f in SolidCraft2000-Linux-$v.tar.gz solidcraft2000_${v}_{amd64,arm64}.deb SolidCraft2000-$v-linux-{x86_64,aarch64}.AppImage{,.zsync}; do test -s "$f"; done
+          test "$(ls | wc -l)" = 8
+          sha256sum * > ../SHA256SUMS-linux.txt
+          mv ../SHA256SUMS-linux.txt . && cat SHA256SUMS-linux.txt
+      - uses: actions/upload-artifact@v7
+        with: { name: linux-downloads, path: dist-out/ }
+      - name: Attach to the release
+        if: github.event_name == 'workflow_dispatch' && inputs.release != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          # the AppImage and SolidCraft Update look for the version on the release, so they have to agree
+          v=$(bash linux/version.sh)
+          [ "$RELEASE" = "v$v" ] || [ "$RELEASE.0" = "v$v" ] || { echo "The release is $RELEASE, and this is version $v"; exit 1; }
+          gh release upload "$RELEASE" dist-out/* --clobber --repo "$GITHUB_REPOSITORY"
+
+  package:
+    needs: [delphi-linux, delphi-windows, delphi-pi]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { path: art }
+      - name: Pack
+        run: |
+          mkdir -p delphi/build/arm delphi/build/win dist-out
           cp art/delphi-linux/SolidCraft2000 delphi/build/SolidCraft2000
           cp art/delphi-pi/SolidCraft2000 delphi/build/arm/SolidCraft2000
           cp art/delphi-windows/SolidCraft2000.exe delphi/build/win/SolidCraft2000.exe
-          cp art/freebasic-linux/sc2000 freebasic/build/sc2000
-          cp art/freebasic-pi/sc2000 freebasic/build/arm/sc2000
-          chmod +x delphi/build/SolidCraft2000 delphi/build/arm/SolidCraft2000 freebasic/build/sc2000 freebasic/build/arm/sc2000
+          chmod +x delphi/build/SolidCraft2000 delphi/build/arm/SolidCraft2000
           delphi/mkdist.sh
-          freebasic/mkdist.sh --pack-only
-          cp delphi/dist/*.zip freebasic/dist/*.tar.gz dist-out/
+          cp delphi/dist/*.zip dist-out/
           cd dist-out && sha256sum * | tee SHA256SUMS-editions.txt
       - uses: actions/upload-artifact@v7
         with: { name: editions, path: dist-out/ }

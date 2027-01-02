@@ -109,36 +109,6 @@ Dim Shared FileResult As String
 
 Const FD_LIST = 3, FD_NAME = 5, FD_TYPE = 7, FD_OK = 8, FD_CANCEL = 9, FD_UP = 10, FD_LOOKIN = 1
 
-Function HomeDir() As String
-    Dim As String h = Environ("HOME")
-    If Len(h) = 0 Then h = "/"
-    Return h
-End Function
-
-Function IsDir(ByRef p As String) As Boolean
-    Dim As Long attr
-    If p = "/" Then Return True
-    Dim As String n = Dir(p, fbDirectory Or fbHidden Or fbSystem Or fbReadOnly Or fbArchive, attr)
-    Return Len(n) > 0 And (attr And fbDirectory) <> 0
-End Function
-
-Function IsFile(ByRef p As String) As Boolean
-    Dim As Long attr
-    Dim As String n = Dir(p, fbNormal Or fbHidden Or fbReadOnly Or fbArchive Or fbSystem, attr)
-    Return Len(n) > 0 And (attr And fbDirectory) = 0
-End Function
-
-Function JoinPath(ByRef a As String, ByRef b As String) As String
-    If Right(a, 1) = "/" Then Return a & b
-    Return a & "/" & b
-End Function
-
-Function ParentDir(ByRef p As String) As String
-    Dim As Long k = InStrRev(p, "/")
-    If k <= 1 Then Return "/"
-    Return Left(p, k - 1)
-End Function
-
 Function MatchesPattern(ByRef nm As String, ByRef pats As String) As Boolean
     ' pats like "*.sc98;*.solidcraft" or "*.*"
     Dim As String rest = pats & ";", one
@@ -173,7 +143,7 @@ Sub FillFileList(ByRef d As TDlg)
     Dim As String n, pats = Mid(FileFilters(FileFilterSel), InStr(FileFilters(FileFilterSel), "|") + 1)
     ListCount = 0
     ReDim ListRows(0 To 255)
-    n = Dir(JoinPath(FileDir, "*"), fbDirectory Or fbReadOnly Or fbArchive, attr)
+    If IsDir(FileDir) Then n = Dir(JoinPath(FileDir, "*"), fbDirectory Or fbReadOnly Or fbArchive, attr)
     Do While Len(n)
         If Left(n, 1) <> "." Then
             If ListCount > UBound(ListRows) Then ReDim Preserve ListRows(0 To ListCount * 2)
@@ -219,7 +189,22 @@ Function FileAccept(ByVal d As TDlg Ptr) As Boolean
         Return False
     End If
     If FileIsSave Then
+        If Right(full, 1) = "/" Then full = Left(full, Len(full) - 1)
         If InStr(Mid(full, InStrRev(full, "/") + 1), ".") = 0 And Len(FileDefExt) Then full &= "." & FileDefExt
+        ' the folder this dialog suggested itself is made when it's used; any
+        ' other one has to be there
+        Dim As String sDir = ParentDir(full)
+        If Not IsDir(sDir) Then
+            If sDir <> DocsDir() OrElse Not EnsureDir(sDir) Then
+                If Ask2("Nothing was saved yet." & Chr(10) & Chr(10) & "This folder does not exist:" & Chr(10) & sDir, _
+                    MB_EXCLAMATION, d->title, "Choose another &folder...", "Cancel") = 1 Then
+                    d->c(FD_NAME).text = FileNameOf(full)
+                    FileDir = DocsDir()
+                    FillFileList *d
+                End If
+                Return False
+            End If
+        End If
         If IsFile(full) Then
             If MsgBox(full & " already exists." & Chr(10) & "Do you want to replace it?", MB_YESNO Or MB_EXCLAMATION, IIf(FileIsSave, "Save As", "Open")) <> IDYES Then Return False
         End If
@@ -228,7 +213,7 @@ Function FileAccept(ByVal d As TDlg Ptr) As Boolean
             If IsFile(full & "." & FileDefExt) Then
                 full &= "." & FileDefExt
             Else
-                MsgBox nm & Chr(10) & "File not found." & Chr(10) & "Please verify the correct file name was given.", MB_EXCLAMATION, "Open"
+                MsgBox ReadTrouble(full) & Chr(10) & Chr(10) & "Choose one from the list, or type another name.", MB_EXCLAMATION, "Open"
                 Return False
             End If
         End If
@@ -287,7 +272,7 @@ Sub FileDraw(ByVal dp As Any Ptr)
     Fill x + 15, y + 8, 1, 6, C_DARK
 End Sub
 
-' Open or Save As. filter: "Description|*.a;*.b|Other|*.c". "" if cancelled.
+' Open or Save As. filter: "Description|*.a;*.b|Other|*.c". "" if canceled.
 Function FileDialog(ByVal isSave As Boolean, ByRef sDefault As String, ByRef sFilter As String, ByRef sExt As String) As String
     Dim d As TDlg
     Dim As String f = sFilter & "|"
@@ -304,8 +289,9 @@ Function FileDialog(ByVal isSave As Boolean, ByRef sDefault As String, ByRef sFi
     FileFilterSel = 0
     FileIsSave = isSave: FileDefExt = sExt: FileResult = ""
     If Len(FileDir) = 0 OrElse Not IsDir(FileDir) Then
-        FileDir = JoinPath(HomeDir(), "Documents")
-        If Not IsDir(FileDir) Then FileDir = HomeDir()
+        ' Save suggests it even if it isn't there yet: it's made when it's used
+        FileDir = DocsDir()
+        If Not isSave And Not IsDir(FileDir) Then FileDir = HomeDir()
     End If
     d.title = IIf(isSave, "Save As", "Open")
     d.w = 430: d.h = 290
@@ -337,4 +323,24 @@ Function FileTitle(ByRef sPath As String) As String
     Dim As Long p = InStrRev(t, ".")
     If p > 1 Then t = Left(t, p - 1)
     Return t
+End Function
+
+' A name that isn't taken: Part1.sc2, or Part1 (2).sc2. Nobody overwrites an
+' old part by accepting what's suggested.
+Function FreeName(ByRef sTitle As String, ByRef sExt As String) As String
+    Dim As String sDir = IIf(Len(FileDir) > 0 AndAlso IsDir(FileDir), FileDir, DocsDir()), r = sTitle
+    Dim As Long n = 1
+    Do While IsFile(JoinPath(sDir, r & "." & sExt))
+        n += 1
+        r = sTitle & " (" & n & ")"
+    Loop
+    Return r
+End Function
+
+' Something wasn't written. Says what, and why (LastFileError), and offers to
+' put it somewhere else. True: the person wants to choose.
+Function AskOtherFolder(ByRef what As String) As Boolean
+    If Ask2(what & Chr(10) & Chr(10) & LastFileError, MB_CRITICAL, "SolidCraft 2000", "Choose another &folder...", "Cancel") <> 1 Then Return False
+    FileDir = ""                   ' starts again from Documents
+    Return True
 End Function

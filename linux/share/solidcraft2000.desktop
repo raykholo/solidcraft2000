@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=SolidCraft 2000
+GenericName=Parametric CAD
+Comment=Design solid parts the way it was done in 2000
+Exec=solidcraft2000 %F
+Icon=solidcraft2000
+Terminal=false
+Categories=Graphics;Engineering;
+MimeType=application/x-solidcraft2000-part;application/x-solidcraft98-part;
+Keywords=CAD;3D;part;solid;sketch;extrude;sheet metal;STL;
+StartupWMClass=SolidCraft2000
+StartupNotify=false

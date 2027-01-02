@@ -30,7 +30,6 @@ Type TPollFd
 End Type
 Declare Function c_poll Cdecl Alias "poll" (ByVal fds As TPollFd Ptr, ByVal n As UInteger, ByVal ms As Long) As Long
 Declare Function c_read Cdecl Alias "read" (ByVal fd As Long, ByVal buf As Any Ptr, ByVal n As UInteger) As Integer
-Declare Function c_write Cdecl Alias "write" (ByVal fd As Long, ByVal buf As Any Ptr, ByVal n As UInteger) As Integer
 
 Const POLLIN = 1
 Const SETTLE_TIME = 0.25           ' seconds the screen gets to catch up
@@ -237,7 +236,7 @@ Function DescribeDialog(ByVal d As TDlg Ptr, ByVal isTop As Boolean) As String
                 AddTarget "field " & fieldNo, cx, cy
                 pending = ""
             Case CT_BUTTON
-                r &= "  button [" & AmpStrip(.text) & "]" & IIf(.isDefault, " (default: Enter presses it)", "") & IIf(.isCancel, " (Esc presses it)", "") & IIf(.disabled, " (greyed out)", "") & foc & Chr(10)
+                r &= "  button [" & AmpStrip(.text) & "]" & IIf(.isDefault, " (default: Enter presses it)", "") & IIf(.isCancel, " (Esc presses it)", "") & IIf(.disabled, " (grayed out)", "") & foc & Chr(10)
                 AddTarget .text, cx, cy
             Case CT_LIST
                 r &= "  list" & foc & ":" & Chr(10)
@@ -252,6 +251,9 @@ Function DescribeDialog(ByVal d As TDlg Ptr, ByVal isTop As Boolean) As String
                 If ListCount = 0 Then r &= "    (empty)" & Chr(10)
             Case CT_CUSTOM
                 If Len(.text) Then r &= "  button [" & .text & "]" & foc & Chr(10): AddTarget .text, cx, cy
+            Case CT_CHECK
+                r &= "  check box [" & AmpStrip(.text) & "]" & IIf(.checked, " (checked)", " (not checked)") & foc & Chr(10)
+                AddTarget .text, ox + .x + 20 + TextW(AmpStrip(.text)) \ 2, cy
             Case CT_RADIO
                 r &= "  option [" & AmpStrip(.text) & "]" & IIf(.checked, " (chosen)", "") & Chr(10)
                 AddTarget .text, ox + .x + 20 + TextW(AmpStrip(.text)) \ 2, cy
@@ -273,11 +275,11 @@ Function DescribePart(ByVal p As Long, ByVal isActive As Boolean) As String
     With Parts(p)
         Dim As TDesign Ptr d = @Docs(.slot)
         Dim As String t = DocTitle(.slot)
-        r = "Part window """ & t & """" & IIf(isActive, " (the active one)", "") & IIf(.minimized, ", minimised to its title bar", "") & Chr(10)
+        r = "Part window """ & t & """" & IIf(isActive, " (the active one)", "") & IIf(.minimized, ", minimized to its title bar", "") & Chr(10)
         AddTarget t, .x + 24 + TextW(t, True) \ 2, .y + 4 + TITLE_H \ 2
         Dim As Long bx = .x + .w - 4 - 2 - 16
         AddTarget t & " close", bx + 8, .y + 13
-        AddTarget t & IIf(.minimized, " restore", " minimise"), bx - IIf(.minimized, 10, 26), .y + 13
+        AddTarget t & IIf(.minimized, " restore", " minimize"), bx - IIf(.minimized, 10, 26), .y + 13
         If .minimized Or Not isActive Then Return r
         Dim As Long cx, cy, cw, ch, vx, vy, vw, vh, i
         ClientRect p, cx, cy, cw, ch
@@ -411,6 +413,16 @@ Function DescribeScreen() As String
             AddTarget it.caption, x + 20 + TextW(AmpStrip(it.caption)) \ 2, iy + 8
             iy += 17
         Next
+    End If
+    ' before the toolbar, whose New Part would answer to the same name
+    If StartPanelShown() Then
+        Dim As Long sx, sy, sw, sh, k
+        r &= "In the middle, where to start:" & Chr(10)
+        For k = 0 To 1
+            StartButtonRect k, sx, sy, sw, sh
+            r &= "  button [" & StartCaption(k) & "] " & StartHint(k) & Chr(10)
+            AddTarget StartCaption(k), sx + sw \ 2, sy + sh \ 2
+        Next k
     End If
     ' the toolbar
     r &= "Toolbar buttons:"

@@ -9,5 +9,13 @@ with it.
 tools/impexp.py is twinBASIC's import/export tool, Copyright (c) 2026
 TWINBASIC LTD, used under the MIT License (see the header of that file).
 
+The Linux edition is compiled with FreeBASIC, and the Delphi Edition with Free
+Pascal and Lazarus. Their libraries are under the GNU LGPL with an exception that
+allows linking them into a program under any license.
+
+The AppImages start with a separate program, the AppImage project's loader. What
+it contains, its licenses, and where its source is: see
+linux/appimage-loader/NOTICE.txt, which is also inside each AppImage.
+
 SolidCraft 2000 is a parody. It is not affiliated with, endorsed by, or a
 replacement for SolidCraft.

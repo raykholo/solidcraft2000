@@ -3,7 +3,7 @@
 
 The deliberately broad pattern also sees comments and source expressions. Reviewed
 exceptions use path + exact matched text + reason in oxford-allow.txt (tab separated).
-Binary files are skipped; no generated build directories are walked.
+Binary files and other projects' license texts are skipped; no generated build directories are walked.
 """
 from pathlib import Path
 import re
@@ -32,7 +32,7 @@ def main():
     paths = subprocess.check_output(['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z'], cwd=ROOT).decode().split('\0')
     failures = []
     for path in paths:
-        if not path or path.startswith('.lane/') or path in ('scripts/oxford-check.py', 'scripts/oxford-allow.txt', 'COMMIT_MSG.txt'):
+        if not path or path.startswith('.lane/') or path.startswith('linux/appimage-loader/licenses/') or path in ('scripts/oxford-check.py', 'scripts/oxford-allow.txt', 'COMMIT_MSG.txt'):
             continue
         try:
             text = (ROOT / path).read_text(encoding='utf-8')

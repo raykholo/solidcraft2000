@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The generic icon is the program's own too: a desktop's theme would put its
+     plain drawing (or a blank page) before an icon that only hicolor has. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-solidcraft2000-part">
+    <comment>SolidCraft 2000 part</comment>
+    <generic-icon name="application-x-solidcraft2000-part"/>
+    <magic priority="60">
+      <match type="string" offset="0" value="SC2K"/>
+    </magic>
+    <glob pattern="*.sc2"/>
+  </mime-type>
+  <mime-type type="application/x-solidcraft98-part">
+    <comment>SolidCraft 98 part</comment>
+    <icon name="application-x-solidcraft2000-part"/>
+    <generic-icon name="application-x-solidcraft2000-part"/>
+    <magic priority="60">
+      <match type="string" offset="0" value="SC98"/>
+    </magic>
+    <glob pattern="*.sc98"/>
+  </mime-type>
+</mime-info>

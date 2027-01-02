@@ -39,7 +39,7 @@ Const SIDES_ALL = 15               ' fillet sides: 1 front, 2 right, 4 back, 8 l
 Type TFeature
     Kind As Long
     Name As String
-    X As Double                    ' sketch origin / hole centre, mm
+    X As Double                    ' sketch origin / hole center, mm
     Y As Double
     Z As Double                    ' sketch plane height, mm
     P1 As Double                   ' width | radius | depth | angle | diameter
@@ -350,8 +350,6 @@ Function UnFix(ByRef t As String) As String
     Return Left(t, n)
 End Function
 
-Dim Shared LastFileError As String
-
 ' The oldest version that can hold this part, so a part without anything
 ' from Service Pack 1 still opens in SolidCraft 2000 1.0. One with a chamfer,
 ' a hole pattern, a fillet on chosen edges, or a sketch on a side face tells
@@ -367,37 +365,22 @@ Function SaveVersion(ByRef d As TDesign) As Long
     Return v
 End Function
 
-' Returns True on success; LastFileError says what went wrong otherwise.
+' Returns True on success; LastFileError says what went wrong otherwise, and
+' the file that was there before is still as it was.
 Function SaveDesign(ByRef d As TDesign, ByRef sPath As String) As Boolean
-    Dim As Long fh, i
-    Dim As Short sh
-    LastFileError = ""
-    If Len(Dir(sPath)) Then
-        If Kill(sPath) <> 0 Then LastFileError = "Permission denied" & Chr(10) & "(While replacing the old file: " & sPath & ")": Return False
-    End If
-    fh = FreeFile
-    If Open(sPath For Binary Access Write As #fh) <> 0 Then
-        LastFileError = "Path/File access error" & Chr(10) & "(While creating the file: " & sPath & ")"
-        Return False
-    End If
-    Put #fh, , FixStr(FILE_MAGIC, 4)
-    sh = SaveVersion(d): Put #fh, , sh
-    Put #fh, , FixStr(d.Title, 64)
-    sh = d.Count: Put #fh, , sh
+    Dim As Long i
+    Dim As String b
+    b = FixStr(FILE_MAGIC, 4) & MkShort(SaveVersion(d)) & FixStr(d.Title, 64) & MkShort(d.Count)
     For i = 1 To MAX_FEATURES
         With d.F(i)
-            sh = .Kind: Put #fh, , sh
-            Put #fh, , FixStr(.Name, 24)
-            Put #fh, , .X: Put #fh, , .Y: Put #fh, , .Z: Put #fh, , .P1: Put #fh, , .P2
-            sh = .Ref: Put #fh, , sh
-            sh = .Suppressed: Put #fh, , sh
-            Put #fh, , .P3
-            Put #fh, , FixStr(.Info, 32)
-            Put #fh, , .Rsv(1): Put #fh, , .Rsv(2): Put #fh, , .Rsv(3)
+            b &= MkShort(.Kind) & FixStr(.Name, 24)
+            b &= Mkd(.X) & Mkd(.Y) & Mkd(.Z) & Mkd(.P1) & Mkd(.P2)
+            b &= MkShort(.Ref) & MkShort(.Suppressed)
+            b &= Mkd(.P3) & FixStr(.Info, 32)
+            b &= Mkd(.Rsv(1)) & Mkd(.Rsv(2)) & Mkd(.Rsv(3))
         End With
     Next i
-    Close #fh
-    Return True
+    Return WriteWhole(sPath, b)
 End Function
 
 Function GetFix(ByVal fh As Long, ByVal n As Long) As String
@@ -419,15 +402,17 @@ Function GetDbl(ByVal fh As Long) As Double
 End Function
 
 ' Returns 0 on success, 1 not a part, 2 too new, 3 too old, 4 couldn't read,
-' 5 converted from version 3 (say so), 6 upgraded from SolidCraft 98 (say so).
-' LastFileError has the message.
+' 5 converted from version 3 (say so), 6 upgraded from SolidCraft 98 (say so),
+' 7 cut short. LastFileError has the message, with the file's name in it.
 Function LoadDesign(ByRef d As TDesign, ByRef sPath As String) As Long
     Dim As Long fh, i, ver, cnt
     Dim As Boolean from98
     Dim As Double dummy
+    LastFileError = ReadTrouble(sPath)
+    If Len(LastFileError) Then Return 4
     fh = FreeFile
     If Open(sPath For Binary Access Read As #fh) <> 0 Then
-        LastFileError = "File not found: " & sPath
+        LastFileError = "This file can't be read:" & Chr(10) & sPath
         Return 4
     End If
     Dim As String magic = GetFix(fh, 4)
@@ -437,18 +422,25 @@ Function LoadDesign(ByRef d As TDesign, ByRef sPath As String) As Long
         If ver > 5 Then ver = 99          ' there's no newer SolidCraft 98 part
     ElseIf magic <> FILE_MAGIC Then
         Close #fh
-        LastFileError = "'" & sPath & "' is not a SolidCraft 2000 part."
+        LastFileError = "This file is not a SolidCraft part:" & Chr(10) & sPath
         Return 1
     End If
     If ver > FILE_VERSION Then
         Close #fh
-        LastFileError = "This file was saved by a newer version of SolidCraft." & Chr(10) & Chr(10) & "Please upgrade to SolidCraft 2000 Service Pack 1."
+        LastFileError = "This file was saved by a newer version of SolidCraft:" & Chr(10) & sPath & Chr(10) & Chr(10) & "Please upgrade to SolidCraft 2000 Service Pack 2. Help, SolidCraft Update" & Chr(10) & "knows whether there is one."
         Return 2
     End If
     If ver < 3 Then
         Close #fh
-        LastFileError = "This file was saved by an older version of SolidCraft." & Chr(10) & Chr(10) & "Versions before 3 are not supported. They never were."
+        LastFileError = "This file was saved by an older version of SolidCraft:" & Chr(10) & sPath & Chr(10) & Chr(10) & "Versions before 3 are not supported. They never were."
         Return 3
+    End If
+    ' every part of a version is the same length: one that's shorter was cut off
+    Dim As Long need = 72 + MAX_FEATURES * (70 + IIf(ver >= 4, 32, 0) + IIf(ver >= 5, 32, 0))
+    If LOF(fh) < need Then
+        LastFileError = "This part is damaged: it has " & LOF(fh) & " bytes, and should have " & need & "." & Chr(10) & sPath
+        Close #fh
+        Return 7
     End If
     NewDesign d, GetFix(fh, 64)
     cnt = GetShort(fh)

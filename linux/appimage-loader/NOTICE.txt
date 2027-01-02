@@ -1,0 +1,30 @@
+The AppImage loader
+
+Every AppImage starts with a small program that opens the rest of the file. It
+is the AppImage project's type2-runtime, release 20251108, exactly as that
+project built it; packing only fills in the space it keeps for the update address.
+It is a separate program, and the application in the AppImage is not linked to it.
+
+What is in it, and under which license:
+
+  type2-runtime 20251108   MIT              https://github.com/AppImage/type2-runtime
+  libfuse 3.15.0 (lib/)    LGPL-2.1         https://github.com/libfuse/libfuse
+  squashfuse 0.5.2         BSD-2-Clause     https://github.com/vasi/squashfuse
+  Zstandard 1.5.6          BSD-3-Clause     https://github.com/facebook/zstd
+  zlib 1.3.1               Zlib             https://github.com/madler/zlib
+  mimalloc 2.1.7           MIT              https://github.com/microsoft/mimalloc
+  musl 1.2.5               MIT              https://musl.libc.org
+
+It was built on Alpine Linux 3.21, whose compiler adds its usual start-up code
+(GCC 14.2.0, GPL-3.0 with the GCC Runtime Library Exception).
+
+The license texts are in the folder "licenses" next to this file. The LGPL is in
+LGPL-2.1.txt. The libfuse in the loader has one small change by the AppImage
+project, which is in the type2-runtime source (patches/libfuse).
+
+The source of the loader and of each part above is in
+appimage-loader-20251108-source.tar, next to the AppImage in the release:
+https://github.com/raykholo/solidcraft2000/releases
+The type2-runtime source has the scripts that build the loader, so you can build
+it again with your own libfuse. appimagetool puts it in an AppImage with
+--runtime-file.

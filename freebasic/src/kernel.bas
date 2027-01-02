@@ -278,9 +278,9 @@ End Sub
 ' (0 or 1: just the one). Rsv(1) is the bolt circle's diameter, 0 for a
 ' row; Rsv(2) is the spacing in a row; Rsv(3) is an angle in degrees: the
 ' row's direction, or where the first hole on the circle sits. A row starts
-' at the hole's centre; a bolt circle goes round it.
+' at the hole's center; a bolt circle goes round it.
 
-' The centre of hole k (0 to HoleCount - 1) of hole feature f.
+' The center of hole k (0 to HoleCount - 1) of hole feature f.
 Sub HoleAt(ByRef f As TFeature, ByVal k As Long, ByRef x As Double, ByRef y As Double)
     Dim As Double a
     Dim As Long n = HoleCount(f)

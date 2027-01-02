@@ -427,8 +427,10 @@ Function DxfNum(ByVal v As Double) As String
     Return FmtN(v, 4)
 End Function
 
+Dim Shared DxfText As String          ' the file being made; written in one go at the end
+
 Sub DxfPut(ByVal fh As Long, ByRef s As String)
-    Print #fh, s & Chr(13, 10);
+    DxfText &= s & Chr(13, 10)
 End Sub
 
 Sub DxfLine(ByVal fh As Long, ByRef sLayer As String, ByVal ox As Double, ByVal oy As Double, _
@@ -469,17 +471,13 @@ End Sub
 ' The unfolded outline and the bend lines, as LINEs in an R12 DXF: the
 ' outline on layer OUTLINE, the bend lines on layer BEND. Going round the
 ' base anticlockwise, each edge with a flange on it goes out round the
-' flange, with its relief cut in at both ends.
+' flange, with its relief cut in at both ends. False if it couldn't be
+' written; LastFileError says why.
 Function WriteFlatDxf(ByRef d As TDesign, ByVal b As Long, ByRef sPath As String) As Boolean
     Dim As Long fh, e, j, fl, rel
     Dim As Double ox, oy, ux, uy, vx, vy, side, ua, ub, s, ba, wr, dr, t, r, k
     t = d.F(b).P1: r = d.F(b).P2: k = d.F(b).P3
-    fh = FreeFile
-    If Open(sPath For Output As #fh) <> 0 Then
-        MsgBox "Run-time error '75':" & Chr(10) & Chr(10) & "Path/File access error" & Chr(10) & Chr(10) & _
-            "(While writing the flat pattern: " & sPath & ")", MB_CRITICAL
-        Return False
-    End If
+    DxfText = ""
     DxfPut fh, "0" & Chr(13, 10) & "SECTION" & Chr(13, 10) & "2" & Chr(13, 10) & "ENTITIES"
     For e = 0 To 3
         EdgeFrame d, b, e, ox, oy, ux, uy, vx, vy
@@ -520,6 +518,5 @@ Function WriteFlatDxf(ByRef d As TDesign, ByVal b As Long, ByRef sPath As String
         End If
     Next e
     DxfPut fh, "0" & Chr(13, 10) & "ENDSEC" & Chr(13, 10) & "0" & Chr(13, 10) & "EOF"
-    Close #fh
-    Return True
+    Return WriteWhole(sPath, DxfText)
 End Function

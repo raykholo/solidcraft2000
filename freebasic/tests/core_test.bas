@@ -13,6 +13,8 @@
 #include "vbcompat.bi"
 #include "../src/font.bi"
 #include "../src/icons.bi"
+#include "../src/fileio.bas"
+#include "../src/versions.bas"
 #include "../src/gfx.bas"
 #include "../src/model.bas"
 #include "../src/kernel.bas"
@@ -50,6 +52,16 @@ Check EnglishList(listWords(), 2, "and") = "a and b", "English list 2"
 Check EnglishList(listWords(), 3, "and") = "a, b, and c", "English list 3"
 Check EnglishList(listWords(), 4, "and") = "a, b, c, and d", "English list 4"
 Check EnglishList(listWords(), 3, "or") = "a, b, or c", "English alternatives"
+
+Check CompareVersions("1.10", "1.9") = 1, "1.10 is newer than 1.9"
+Check CompareVersions("v1.2", "1.2.0") = 0, "v1.2 is 1.2.0"
+Check CompareVersions("1.3.0", "v1.3.1") = -1, "1.3.1 is newer than 1.3.0"
+Check CompareVersions("2.0", "1.99.99") = 1, "2.0 is newer than 1.99.99"
+Check CompareVersions("v1.3.0-beta", "1.3") = 0, "what comes after the numbers doesn't count"
+Check TagIn("{""url"":""x"", ""tag_name"": ""v1.10.2"", ""name"":""y""}") = "1.10.2", "the release's name in GitHub's answer"
+Check TagIn("{""tag_name"":""v2""}") = "2", "the same without spaces"
+Check TagIn("{""message"":""rate limit exceeded""}") = "", "an answer without one"
+Check TagIn("{""tag_name"":""nightly""}") = "", "a name without a number"
 
 Function Blank(ByVal s As String) As String
     Dim i As Long

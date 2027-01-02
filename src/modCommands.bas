@@ -279,7 +279,7 @@ Private Sub FloppySave(p As frmPart, ByVal sName As String)
             "Turbo saves include an uncompressed preview bitmap, for speed." & vbCrLf & _
             "(This PC has no drive A:, so the part itself is safe in" & vbCrLf & sReal & ")", vbInformation, App.Title
     Else
-        MsgBox "Copy cancelled. The part is safe in" & vbCrLf & sReal, vbInformation, App.Title
+        MsgBox "Copy canceled. The part is safe in" & vbCrLf & sReal, vbInformation, App.Title
     End If
     Status "Saved " & sReal
 End Sub
