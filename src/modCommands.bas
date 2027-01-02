@@ -541,7 +541,7 @@ Private Function AskFeature(d As TDesign, ByVal i As Integer, f As TFeature) As 
         If f.Ref > 0 Then f.Reserved(1) = frmParams.Value(7) Else f.Reserved(1) = FACE_TOP
 
     Case FK_SKETCH_CIRCLE
-        If Not frmParams.Ask(sTitle & "Sketch Circle", "Radius (mm)|Centre X (mm)|Centre Y (mm)|" & PlacePrompts(), _
+        If Not frmParams.Ask(sTitle & "Sketch Circle", "Radius (mm)|Center X (mm)|Center Y (mm)|" & PlacePrompts(), _
             Fmt0(f.P1) & "|" & Fmt0(f.X) & "|" & Fmt0(f.Y) & "|" & Fmt0(f.Ref) & "|" & Fmt0(f.Z) & "|" & SketchFace(f)) Then Exit Function
         If Not PlaceOk(d, i, frmParams.Value(3), frmParams.Value(5)) Then Exit Function
         If frmParams.Value(0) <= 0 Then
@@ -651,7 +651,7 @@ Private Function AskFeature(d As TDesign, ByVal i As Integer, f As TFeature) As 
         s = d.Features(b.Ref)
         ' Service Pack 1: Count, and the pattern's shape, in the same dialog
         If Not frmParams.Ask(sTitle & "Hole on top face of " & FeatureName(d, f.Ref), _
-            "Diameter (mm)|Depth (mm, 0 = through all)|Centre X (mm)|Centre Y (mm)|" & _
+            "Diameter (mm)|Depth (mm, 0 = through all)|Center X (mm)|Center Y (mm)|" & _
             "Count (1 = one hole)|Bolt circle dia. (0 = a row)|Row spacing (mm)|Angle (degrees)", _
             Fmt0(f.P1) & "|" & Fmt0(f.P2) & "|" & Fmt0(f.X) & "|" & Fmt0(f.Y) & "|" & _
             HoleCount(f) & "|" & Fmt0(f.Reserved(1)) & "|" & Fmt0(f.Reserved(2)) & "|" & Fmt0(f.Reserved(3))) Then Exit Function

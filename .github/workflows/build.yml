@@ -168,7 +168,7 @@ jobs:
           fi
           echo "VER=$VER" >> "$GITHUB_ENV"
           mkdir -p dist-out
-          # the zip: the EXE as built, with the readme, licence, and samples
+          # the zip: the EXE as built, with the readme, license, and samples
           D="SolidCraft2000-$VER-windows"
           mkdir -p "$D/Samples"
           cp out/SolidCraft2000.exe dist/README.TXT LICENSE NOTICE "$D/"

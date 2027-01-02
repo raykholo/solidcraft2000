@@ -80,7 +80,7 @@ Begin VB.Form frmAbout
       Y2              =   5280
    End
    Begin VB.Label lblWarn
-      Caption         =   "Warning: this computer program is protected by a sense of humour."
+      Caption         =   "Warning: this computer program is protected by a sense of humor."
       Height          =   495
       Left            =   240
       TabIndex        =   5

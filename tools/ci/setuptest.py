@@ -11,8 +11,10 @@
    dark mode.
 4. The uninstaller takes its own things away, and leaves the person's parts.
 5. Upgrades over the released 1.2.0, which was installed for everybody: a
-   silent one while 1.2.0 is running, and one through the wizard. One entry is
-   left in Installed apps, the settings are kept, and the program starts.
+   silent one, and one through the wizard. One entry is left in Installed apps,
+   the settings are kept, and the program starts. While 1.2.0 is running (it
+   doesn't close when Windows asks it to, and there may be a part in it that
+   isn't saved), a silent Setup stops, and changes nothing.
 6. When the old version can't be removed, the new one is installed anyway.
 
 Everything runs, also after something fails, and then it fails with a list.
@@ -41,7 +43,9 @@ OPTIONS = r"Software\VB and VBA Program Settings\SolidCraft 2000\Options"
 HKCU, HKLM = winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE
 VIEW32, VIEW64 = winreg.KEY_WOW64_32KEY, winreg.KEY_WOW64_64KEY
 QUIET = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"]
-WORK = Path(tempfile.mkdtemp(prefix="sc2k-"))
+# not mkdtemp: its folder is closed to the normal user of no_administrator
+WORK = Path(tempfile.gettempdir()) / f"sc2k-setup-{os.getpid()}"
+WORK.mkdir()
 problems = []
 
 
@@ -141,7 +145,10 @@ def through_wizard(*options, older=False):
         click("Next >")
     pages["Ready"] = page("Ready to Install")
     click("Install")
-    pages["Installing"] = page("Installing")
+    # Setup is asleep while it says this, so a picture of the screen, not of its window
+    desk.wait_for(lambda: control("Registering fillets..."), "the page Installing", 60)
+    time.sleep(0.2)
+    pages["Installing"] = ImageGrab.grab(desk.rect_of(wizard()))
     pages["Read me"] = page("Information", timeout=180)     # InfoAfterFile
     click("Next >")
     pages["Finish"] = page("Finish")
@@ -259,11 +266,15 @@ def upgrade_silent():
     desk.wait_for(lambda: desk.find("SolidCraft 2000", old.pid), "the window of 1.2.0", 30)
     time.sleep(6)                                    # its splash screen
     # without the Stability Pack: the setting has to come from the old version
-    r = subprocess.run([str(SETUP), *QUIET, "/COMPONENTS=program,samples", "/TASKS=assoc", f"/LOG={OUT / 'upgrade-silent.log'}"], timeout=240)
-    check(r.returncode == 0, f"a silent upgrade works while 1.2.0 is running (exit code {r.returncode})")
-    check(old.poll() is not None, "Setup closed the running 1.2.0")
-    if old.poll() is None:
-        old.kill()
+    command = [str(SETUP), *QUIET, "/COMPONENTS=program,samples", "/TASKS=assoc"]
+    r = subprocess.run([*command, f"/LOG={OUT / 'upgrade-running.log'}"], timeout=240)
+    check(r.returncode != 0 and old.poll() is None, f"a silent upgrade stops while 1.2.0 is running, and leaves it running (exit code {r.returncode})")
+    check((folder / "SolidCraft2000.exe").exists() and not EXE.exists() and entries() == [("everybody, 32-bit", "1.2.0")],
+          f"...and changes nothing ({entries()})")
+    old.kill()
+    old.wait()
+    r = subprocess.run([*command, f"/LOG={OUT / 'upgrade-silent.log'}"], timeout=240)
+    check(r.returncode == 0, f"a silent upgrade works (exit code {r.returncode})")
     upgraded(folder)
     uninstall()
 
@@ -291,7 +302,10 @@ def old_stays():
               "...and Setup says that the old one is still there")
         uninstall()
     finally:
-        winreg.DeleteKeyEx(HKLM, ENTRY, VIEW32, 0)
+        try:
+            winreg.DeleteKeyEx(HKLM, ENTRY, VIEW32, 0)
+        except FileNotFoundError:
+            pass    # a Setup run by an administrator, as here, takes this entry away itself
 
 
 for test in (no_administrator, asks_to_close, both_themes, uninstalls, upgrade_silent, upgrade_wizard, old_stays):
