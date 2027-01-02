@@ -29,7 +29,7 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2026 SolidCraft 2000 and SolidCraft 98 contributors. MIT License.</string>
 	<key>NSPrincipalClass</key>
-	<string>NSApplication</string>
+	<string>TCocoaApplication</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<!-- It looks like 2000 on a dark Mac too: black words on warm gray, all of them -->

@@ -119,9 +119,11 @@ const
   {$IFDEF DARWIN}
   ssCmd = ssMeta;
   CMD_NAME = 'Cmd';
+  STATUS_MARGIN = '   ';        // the window's corners are round
   {$ELSE}
   ssCmd = ssCtrl;
   CMD_NAME = 'Ctrl';
+  STATUS_MARGIN = '';
   {$ENDIF}
 
 procedure StatusHook(const s: string);
@@ -157,7 +159,7 @@ begin
   FStatus := TStatusBar.Create(Self);
   FStatus.Parent := Self;
   FStatus.SimplePanel := False;
-  p := FStatus.Panels.Add; p.Width := 500; p.Text := 'Ready';
+  p := FStatus.Panels.Add; p.Width := 500; p.Text := STATUS_MARGIN + 'Ready';
   p := FStatus.Panels.Add; p.Width := 40; p.Text := 'mm'; p.Alignment := taCenter;
   p := FStatus.Panels.Add; p.Width := 110;
   p := FStatus.Panels.Add; p.Width := 100; p.Alignment := taCenter;
@@ -520,7 +522,7 @@ end;
 procedure TMainForm.SetStatusText(const s: string);
 begin
   FLastMsg := s;
-  FStatus.Panels[0].Text := s;
+  FStatus.Panels[0].Text := STATUS_MARGIN + s;
 end;
 
 procedure TMainForm.SetFpsText(const s: string);
@@ -531,8 +533,8 @@ end;
 { Toolbar and menu hints go in the status bar, the way they always did. }
 procedure TMainForm.ShowHintText(Sender: TObject);
 begin
-  if Application.Hint <> '' then FStatus.Panels[0].Text := GetLongHint(Application.Hint)
-  else FStatus.Panels[0].Text := FLastMsg;
+  if Application.Hint <> '' then FStatus.Panels[0].Text := STATUS_MARGIN + GetLongHint(Application.Hint)
+  else FStatus.Panels[0].Text := STATUS_MARGIN + FLastMsg;
 end;
 
 procedure TMainForm.ClockTimer(Sender: TObject);

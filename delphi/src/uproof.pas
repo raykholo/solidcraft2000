@@ -12,7 +12,7 @@ procedure ProofClock;
 
 implementation
 
-uses SysUtils, Classes, Forms, Graphics;
+uses SysUtils, Classes, Forms, Graphics, uMac;
 
 procedure ProofClock;
 var
@@ -35,6 +35,10 @@ begin
   f := Screen.ActiveCustomForm;
   if f = nil then f := Application.MainForm;
   if (f = nil) or (name = '') then Exit;
+  {$IFDEF DARWIN}
+  if not MacPicture(PtrUInt(f.Handle), dir + '/' + name + '.png') then WriteLn(StdErr, 'no picture of ', name);
+  Exit;
+  {$ENDIF}
   p := TPortableNetworkGraphic.Create;
   b := nil;
   try

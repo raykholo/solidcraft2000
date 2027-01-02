@@ -1,5 +1,6 @@
 { uMac - the few things only a Mac has: the blue screen over the menu bar and
-  the Dock, and how much memory there is. Empty everywhere else. }
+  the Dock, how much memory there is, and a window drawn into a file. Empty
+  everywhere else. }
 unit uMac;
 
 {$mode objfpc}{$H+}
@@ -9,6 +10,9 @@ interface
 
 { While the blue screen is up: there's no menu bar and no Dock. }
 procedure MacHideBars(AHide: Boolean);
+{ The window a form is in, title bar too, drawn into a PNG file. It works without
+  the permission a picture of the screen needs. AHandle is the form's Handle. }
+function MacPicture(AHandle: PtrUInt; const AFile: string): Boolean;
 { The Mac's memory in bytes, or 0. }
 function MacMemory: QWord;
 
@@ -25,9 +29,32 @@ begin
   else
     NSApplication.sharedApplication.setPresentationOptions(NSApplicationPresentationDefault);
 end;
+
+function MacPicture(AHandle: PtrUInt; const AFile: string): Boolean;
+var
+  v: NSView;
+  rep: NSBitmapImageRep;
+  data: NSData;
+begin
+  Result := False;
+  v := NSView(AHandle);
+  if (v = nil) or (v.window = nil) then Exit;
+  v := NSView(v.window.contentView);
+  if v.superview <> nil then v := v.superview;
+  rep := v.bitmapImageRepForCachingDisplayInRect(v.bounds);
+  if rep = nil then Exit;
+  v.cacheDisplayInRect_toBitmapImageRep(v.bounds, rep);
+  data := rep.representationUsingType_properties(NSPNGFileType, NSDictionary.dictionary);
+  Result := (data <> nil) and data.writeToFile_atomically(NSSTR(AFile), True);
+end;
 {$ELSE}
 procedure MacHideBars(AHide: Boolean);
 begin
+end;
+
+function MacPicture(AHandle: PtrUInt; const AFile: string): Boolean;
+begin
+  Result := False;
 end;
 {$ENDIF}
 
