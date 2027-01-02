@@ -4,7 +4,7 @@ sleep 3
 key alt+f
 sleep 1
 shot p01-file-menu-short
-key a
+key t
 sleep 1
 key alt+f
 sleep 1

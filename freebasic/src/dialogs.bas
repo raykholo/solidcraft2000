@@ -12,6 +12,23 @@ Dim Shared ParamValue(0 To MAX_FIELDS - 1) As Double
 Dim Shared ParamCount As Long
 Dim Shared ParamMismatches As Long         ' Turbo: how many type mismatches in a row
 
+Dim Shared ParamsOk As Boolean             ' the box closed with OK
+Dim Shared ParamsTyped As String           ' what was in its fields then, "|"-separated
+Dim Shared ParamsAgain As String           ' what the next box starts with instead of its defaults
+
+Sub ParamsStartOver()
+    ParamsOk = False: ParamsAgain = ""
+End Sub
+
+' Was it the numbers, after an OK, that were refused? Then the next box starts
+' with what was typed. False after Cancel, or when there was no box.
+Function ParamsRefused() As Boolean
+    Dim As Boolean wasOk = ParamsOk
+    ParamsOk = False
+    If wasOk Then ParamsAgain = ParamsTyped
+    Return wasOk
+End Function
+
 Function ParamsClick(ByVal dp As Any Ptr, ByVal ci As Long) As Boolean
     Dim As TDlg Ptr d = dp
     Dim As Long i
@@ -23,6 +40,10 @@ Function ParamsClick(ByVal dp As Any Ptr, ByVal ci As Long) As Boolean
         Next
         If exErr = 0 Then
             ParamMismatches = 0
+            ParamsTyped = ""
+            For i = 0 To ParamCount - 1
+                ParamsTyped &= IIf(i > 0, "|", "") & d->c(i * 2 + 1).text
+            Next
             d->result = IDOK
             Return True
         End If
@@ -31,7 +52,8 @@ Function ParamsClick(ByVal dp As Any Ptr, ByVal ci As Long) As Boolean
         If exErr = 11 Then
             If Turbo Then ShowFatal Else MsgBox "Run-time error '11':" & Chr(10) & Chr(10) & "Division by zero", MB_CRITICAL
         ElseIf Not Turbo Then
-            MsgBox "Run-time error '13':" & Chr(10) & Chr(10) & "Type mismatch", MB_CRITICAL
+            MsgBox "Run-time error '13':" & Chr(10) & Chr(10) & "Type mismatch" & Chr(10) & Chr(10) & _
+                "(" & d->c(box - 1).text & " wants a number, such as 25, or a sum, such as 80/2.)", MB_CRITICAL
         Else
             ' with Turbo on it gets more personal each time, and on the fifth
             ' try it gives up and does what you meant
@@ -69,9 +91,9 @@ End Function
 ' the numbers are in ParamValue().
 Function AskParams(ByRef sTitle As String, ByRef sPrompts As String, ByRef sDefaults As String) As Boolean
     Dim d As TDlg
-    Dim As String p = sPrompts & "|", df = sDefaults & "|"
+    Dim As String p = sPrompts & "|", df = IIf(Len(ParamsAgain), ParamsAgain, sDefaults) & "|"
     Dim As Long i, y = 16
-    ParamCount = 0
+    ParamCount = 0: ParamsAgain = ""
     Do While Len(p) And ParamCount < MAX_FIELDS
         Dim As Long a = InStr(p, "|"), b = InStr(df, "|")
         Dim As String pr = Left(p, a - 1), dv = IIf(b > 0, Left(df, b - 1), "0")
@@ -94,7 +116,8 @@ Function AskParams(ByRef sTitle As String, ByRef sPrompts As String, ByRef sDefa
     ParamMismatches = 0
     SetFocus d, 1
     LogLine "params: " & sTitle
-    Return RunDialog(d) = IDOK
+    ParamsOk = (RunDialog(d) = IDOK)
+    Return ParamsOk
 End Function
 
 ' ---- the Open and Save dialog ----
@@ -206,7 +229,7 @@ Function FileAccept(ByVal d As TDlg Ptr) As Boolean
             End If
         End If
         If IsFile(full) Then
-            If MsgBox(full & " already exists." & Chr(10) & "Do you want to replace it?", MB_YESNO Or MB_EXCLAMATION, IIf(FileIsSave, "Save As", "Open")) <> IDYES Then Return False
+            If MsgBox(full & " already exists." & Chr(10) & "Do you want to replace it?", MB_YESNO Or MB_EXCLAMATION Or MB_DEFBUTTON2, IIf(FileIsSave, "Save As", "Open")) <> IDYES Then Return False
         End If
     Else
         If Not IsFile(full) Then
@@ -293,7 +316,7 @@ Function FileDialog(ByVal isSave As Boolean, ByRef sDefault As String, ByRef sFi
         FileDir = DocsDir()
         If Not isSave And Not IsDir(FileDir) Then FileDir = HomeDir()
     End If
-    d.title = IIf(isSave, "Save As", "Open")
+    d.title = IIf(isSave, IIf(LCase(sExt) = "stl", "Export STL", "Save As"), "Open")
     d.w = 430: d.h = 290
     CenterDialog d
     AddCtl d, CT_LABEL, 10, 14, 60, 13, IIf(isSave, "Save &in:", "Look &in:")    ' 0

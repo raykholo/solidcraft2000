@@ -110,7 +110,6 @@ command_key n
 key r; enter
 key e; enter
 command_key s; sleep 2; enter; sleep 3
-menu File "Show all items"
 menu File "Export for Rapid Prototyping (*.stl)..."; sleep 2; enter; sleep 3
 picture mac-defaults-work
 enter

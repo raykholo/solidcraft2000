@@ -6,7 +6,7 @@ name: Build
 
 on:
   push:
-    branches: ["**"]
+    branches: [main]   # other branches build through their pull request
     tags: ["v*"]
   pull_request:
   workflow_dispatch:

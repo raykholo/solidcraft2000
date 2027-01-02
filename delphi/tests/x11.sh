@@ -46,7 +46,7 @@ dblclick() { xdotool mousemove "$1" "$2" click --repeat 2 --delay 80 1; sleep 0.
 drag() { xdotool mousemove "$1" "$2" mousedown 1; sleep 0.2; xdotool mousemove "$3" "$4"; sleep 0.2; xdotool mousemove "$5" "$6"; sleep 0.3; xdotool mouseup 1; sleep 0.5; }
 shot() { import -window root "$OUT/$1.png"; echo "shot $1"; }
 # Personalized Menus hide what you haven't used: show everything, then use it
-file_all() { key alt+f; key a; }
+file_all() { key alt+f; key t; }
 # The dialog may have put a file's name in the box already: type over it
 open_path() { key ctrl+o; sleep 2; key slash; key ctrl+a; type_ "$1"; sleep 1; key Return; }
 turbo_on() { key alt+v; key a; key alt+v; key t; }

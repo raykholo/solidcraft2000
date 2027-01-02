@@ -19,6 +19,10 @@ var
 { Shows the number dialog. Prompts and defaults are '|'-separated. True if
   OK; the numbers are in ParamValue. }
 function AskParams(const ATitle, APrompts, ADefaults: string): Boolean;
+{ Before asking for a feature, and after its numbers were refused: True if it
+  was the numbers, after an OK. Then the next box starts with what was typed. }
+procedure ParamsStartOver;
+function ParamsRefused: Boolean;
 procedure ShowAbout;
 { The blue screen: with Turbo on, a divide by zero; AScheduled, the one
   SolidCraft 2000 does every 15 minutes or so. }
@@ -90,7 +94,8 @@ begin
     else MsgBox('Run-time error ''11'':' + LineEnding + LineEnding + 'Division by zero', MB_CRITICAL);
   end
   else if not Turbo then
-    MsgBox('Run-time error ''13'':' + LineEnding + LineEnding + 'Type mismatch', MB_CRITICAL)
+    MsgBox('Run-time error ''13'':' + LineEnding + LineEnding + 'Type mismatch' + LineEnding + LineEnding +
+      '(' + Labels[i].Caption + ' wants a number, such as 25, or a sum, such as 80/2.)', MB_CRITICAL)
   else
   begin
     // with Turbo on it gets more personal each time, and on the fifth try
@@ -123,6 +128,23 @@ begin
   if i < Count then SelectBox(i);
 end;
 
+var
+  ParamsOk: Boolean;          // the box closed with OK
+  ParamsTyped: string;        // what was in its fields then, "|"-separated
+  ParamsAgain: string;        // what the next box starts with instead of its defaults
+
+procedure ParamsStartOver;
+begin
+  ParamsOk := False; ParamsAgain := '';
+end;
+
+function ParamsRefused: Boolean;
+begin
+  Result := ParamsOk;
+  ParamsOk := False;
+  if Result then ParamsAgain := ParamsTyped;
+end;
+
 function AskParams(const ATitle, APrompts, ADefaults: string): Boolean;
 var
   f: TParamsForm;
@@ -135,7 +157,8 @@ begin
   f := TParamsForm.CreateNew(Application);
   try
     prompts.StrictDelimiter := True; prompts.Delimiter := '|'; prompts.DelimitedText := APrompts;
-    defaults.StrictDelimiter := True; defaults.Delimiter := '|'; defaults.DelimitedText := ADefaults;
+    defaults.StrictDelimiter := True; defaults.Delimiter := '|'; if ParamsAgain = '' then defaults.DelimitedText := ADefaults else defaults.DelimitedText := ParamsAgain;
+    ParamsAgain := '';
     Classic(f);
     f.Caption := ATitle;
     f.BorderStyle := bsDialog;
@@ -175,6 +198,13 @@ begin
     f.ActiveControl := f.Edits[0];
     f.Edits[0].SelectAll;
     Result := f.ShowModal = mrOk;
+    ParamsOk := Result;
+    ParamsTyped := '';
+    for i := 0 to f.Count - 1 do
+    begin
+      if i > 0 then ParamsTyped := ParamsTyped + '|';
+      ParamsTyped := ParamsTyped + f.Edits[i].Text;
+    end;
   finally
     f.Free;
     prompts.Free;

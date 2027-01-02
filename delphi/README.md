@@ -161,6 +161,7 @@ with `--crashtest`: the blue screen), and SolidCraft 98's: `ui-turbo`,
 
 New in 1.3: `ui-first` (run with `FIRST=1`: an account with nothing in it, every
 suggestion taken from New to an STL, and the window back in its place),
+`ui-numbers` (numbers that are refused, and the help),
 `ui-errors` (start with a part that isn't there, such as `/home/nobody/gone.sc2`),
 and `ui-update` (run with `SC2000_UPDATE_TEST=v1.10.0`, which is the answer, or
 with `offline`). Any of them with `GTK2_RC_FILES=$PWD/tests/dark/gtkrc` runs on a

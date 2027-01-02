@@ -585,7 +585,7 @@ end;
 { The one dialog per kind of feature, for New and for Edit. i is the feature
   being edited (0 for a new one). Fills f and returns True on OK, if the
   numbers make sense. }
-function AskFeature(const d: TDesign; i: Integer; var f: TFeature): Boolean;
+function TryFeature(const d: TDesign; i: Integer; var f: TFeature): Boolean;
 var
   title, sWord, sWhole, sNow, sSides: string;
   s, b, g, inset: TFeature;
@@ -653,17 +653,17 @@ begin
 
     FK_REVOLVE:
       begin
-        if not AskParams(title + 'Revolve ' + FeatureName(d, f.Ref) + ' about Y', 'Angle (degrees)', Fmt0(f.P1)) then Exit;
-        if (v[0] = 0) or (Abs(v[0]) > 360) then
-        begin
-          MsgBox('The angle must be between 1 and 360 degrees.', MB_EXCLAMATION);
-          Exit;
-        end;
         s := d.F[f.Ref];
         if not OneSideOfY(s) then
         begin
           MsgBox('The sketch crosses the Y axis, so revolving it would turn the part inside out.' + LineEnding +
             'Move the sketch so it''s all on one side of X = 0.', MB_EXCLAMATION);
+          Exit;
+        end;
+        if not AskParams(title + 'Revolve ' + FeatureName(d, f.Ref) + ' about Y', 'Angle (degrees)', Fmt0(f.P1)) then Exit;
+        if (v[0] = 0) or (Abs(v[0]) > 360) then
+        begin
+          MsgBox('The angle must be between 1 and 360 degrees.', MB_EXCLAMATION);
           Exit;
         end;
         f.P1 := v[0];
@@ -906,6 +906,16 @@ begin
       end;
   end;
   Result := True;
+end;
+
+{ The box for feature i. It comes back until its numbers are good or the
+  user gives up. It keeps what was typed. }
+function AskFeature(const d: TDesign; i: Integer; var f: TFeature): Boolean;
+begin
+  ParamsStartOver;
+  repeat
+    Result := TryFeature(d, i, f);
+  until Result or not ParamsRefused;
 end;
 
 function Commit(p: TPartWindow; const f: TFeature): Boolean;
@@ -1363,7 +1373,13 @@ end;
 procedure CmdHelp;
 begin
   MsgBox('Cannot find the file ''SOLIDCRAFT.HLP'' (or one of its components).' + LineEnding + LineEnding +
-    'Make sure the path and filename are correct and that all required libraries are available.',
+    'Until it turns up, this is what it would have said:' + LineEnding + LineEnding +
+    '1. File, New Part. Press R for a rectangle or C for a circle, and type its size.' + LineEnding +
+    '2. Press E to make it solid. H drills a hole, L rounds the top edges, M bevels them.' + LineEnding +
+    '3. Double-click a feature in the list to change its numbers. Ctrl+Z takes a step back.' + LineEnding +
+    '4. Drag to turn the part, and use the wheel to zoom. S shades it.' + LineEnding +
+    '5. File, Save keeps the part. File, Export makes the STL file for a 3D printer.' + LineEnding + LineEnding +
+    'Show all items, at the bottom of a menu, shows the rest of it.',
     MB_EXCLAMATION, 'WinHelp');
 end;
 

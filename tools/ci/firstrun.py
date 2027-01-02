@@ -124,7 +124,6 @@ def first_start():
         app.do("key ctrl+s", "wait 1500", "key enter", "wait 1000")
         seen = app.look()
         check("Status bar: Saved " in seen, "Save works with every default")
-        app.do("menu File > Show all items", "wait 800", "key escape", "key escape")
         app.do("menu File > Export for Rapid Prototyping", "wait 1500", "key enter", "wait 1000")
         check("triangles to" in app.look(), "Export works with every default")
         app.do("key enter", "wait 500")

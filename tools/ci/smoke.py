@@ -170,16 +170,16 @@ if not re.search(r"PART\d~1\.DXF", say("look")):
     problems.append("the flat pattern wasn't saved with an 8.3 name like PART3~1.DXF")
 say("key enter")
 
-# the personalized File menu: Save As is hidden until "Show all items"
-t = say("menu File > Save As...", ok=False)
+# the personalized File menu: Close is hidden until "Show all items"
+t = say("menu File > Close", ok=False)
 if "has no" not in t:
-    problems.append("menu File > Save As... didn't say it was hidden: " + t.splitlines()[0])
+    problems.append("menu File > Close didn't say it was hidden: " + t.splitlines()[0])
 say("key escape"); say("key escape")
 say("menu File > Show all items")
 say("wait 800")
 shot("menu-expanded")
 say("key escape"); say("key escape")
-say("menu File > Save As...")          # shown now
+say("menu File > Save As...")
 say("wait 800")
 shot("save-as")
 say("key escape")

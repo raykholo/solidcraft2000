@@ -256,7 +256,7 @@ begin
   AddItem(m, '-', '');
   AddItem(m, 'E&xit', 'Exit', 0, 'Quit SolidCraft 2000.');
   {$ENDIF}
-  AddItem(m, 'Show &all items', MORE_TAG, 0, 'Show every item in this menu.');
+  AddItem(m, 'Show all i&tems', MORE_TAG, 0, 'Show every item in this menu.');
 
   m := AddItem(FMenu.Items, '&Edit', '');
   AddItem(m, '&Undo', 'Undo', ShortCut(VK_Z, [ssCmd]), 'Take back the last change.');

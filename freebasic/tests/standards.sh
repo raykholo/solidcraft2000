@@ -29,7 +29,6 @@ key r enter e enter ctrl+s
 look
 key enter
 look
-menu File > Show all items
 menu File > Export for Rapid Prototyping (*.stl)...
 key enter
 look
@@ -218,7 +217,42 @@ quit"
   grep -qx 'stability-pack=0' .config/SolidCraft2000/settings.ini || { echo "FAIL settings: not remembered"; touch "$work/failed"; }
 }
 
-all="defaults documents sample opening saving update byitself silent settings"
+numbers() {  # a number that can't be: it says why, and the box comes back with what was typed
+  home numbers
+  run numbers <<< "key r
+type 61
+key tab
+type -5
+key enter
+look
+key enter
+look
+key ctrl+a esc
+look
+key r
+type abc
+key enter
+look
+key enter esc
+key f1
+look
+quit"
+  want numbers 'Width and height must be more than zero.'; want numbers '61'
+  want numbers 'Width (mm) wants a number, such as 25'; never numbers 'Sketch1'
+  [ "$(grep -c 'Dialog "Sketch Rectangle", on top' "$work/numbers.txt")" -ge 1 ] || { echo "FAIL numbers: the box didn't come back"; touch "$work/failed"; }
+}
+
+help_() {  # the joke, and then the help
+  home help_
+  run help_ <<< "menu Help > Contents
+look
+shot $pics/s06_help.bmp
+key enter
+quit"
+  want help_ "Cannot find the file 'SOLIDCRAFT.HLP'"; want help_ 'makes the STL file for a 3D printer'
+}
+
+all="numbers help_ defaults documents sample opening saving update byitself silent settings"
 for t in $all; do ( $t ) & done
 wait
 if [ -e "$work/failed" ]; then

@@ -61,7 +61,7 @@ Sub BuildMenus()
     AddMenuItem 0, "&Close", "Close"
     AddMenuItem 0, "-"
     AddMenuItem 0, "E&xit", "Exit"
-    AddMenuItem 0, "Show &all items", "More", ">>"
+    AddMenuItem 0, "Show all i&tems", "More", ">>"
     AddMenuItem 1, "&Undo", "Undo", "Ctrl+Z"
     AddMenuItem 1, "&Redo", "Redo", "Ctrl+Y"
     AddMenuItem 1, "-"
@@ -115,7 +115,7 @@ End Function
 ' items don't work, because Windows takes a hidden item's shortcut with it.
 ' That is how it was, and it is why people turned this off.
 
-Const SHOWN_AT_FIRST = "|New|Open|Save|Exit|Extrude|Hole|Fillet|Chamfer|ViewIso|ZoomFit|Regen|Shaded|"
+Const SHOWN_AT_FIRST = "|New|Open|Save|SaveAs|ExportStl|Exit|Extrude|Hole|Fillet|Chamfer|ViewIso|ZoomFit|Regen|Shaded|"
 Dim Shared AdaptUsed As String          ' "|Cmd|" for each item used this run
 Dim Shared AdaptExpanded As Boolean     ' "Show all items" was chosen and nothing since
 
@@ -822,7 +822,7 @@ Sub CmdNew()
     SetStatus "New part created."
 End Sub
 
-Const OPEN_FILTER = "All SolidCraft files (*.sc2, *.sc98, *.solidcraft)|*.sc2;*.sc98;*.solidcraft|SolidCraft 2000 Parts (*.sc2)|*.sc2|SolidCraft 98 Parts (*.sc98)|*.sc98|SolidCraft Designs (*.solidcraft)|*.solidcraft"
+Const OPEN_FILTER = "SolidCraft files (*.sc2, *.sc98, *.solidcraft)|*.sc2;*.sc98;*.solidcraft|SolidCraft 2000 Parts (*.sc2)|*.sc2|SolidCraft 98 Parts (*.sc98)|*.sc98|SolidCraft Designs (*.solidcraft)|*.solidcraft"
 
 ' Opens one file into a new window. False if it can't: LastFileError says why.
 Function OpenPath(ByRef sPath As String, ByVal isSample As Boolean) As Boolean
@@ -1052,7 +1052,7 @@ End Function
 ' The one dialog per kind of feature, for New and for Edit. i is the feature
 ' being edited (0 for a new one). Fills f and returns True on OK, if the
 ' numbers make sense.
-Function AskFeature(ByRef d As TDesign, ByVal i As Long, ByRef f As TFeature) As Boolean
+Function TryFeature(ByRef d As TDesign, ByVal i As Long, ByRef f As TFeature) As Boolean
     Dim As String sTitle = IIf(i = 0, "", "Edit " & FeatureName(d, i) & ": ")
     Dim As Long k, m, q, mt, mb
     Dim As TFeature s, b, g, inset
@@ -1084,13 +1084,13 @@ Function AskFeature(ByRef d As TDesign, ByVal i As Long, ByRef f As TFeature) As
         If ParamValue(0) <= 0 Then MsgBox "The depth must be more than zero.", MB_EXCLAMATION: Return False
         f.P1 = ParamValue(0)
     Case FK_REVOLVE
-        If Not AskParams(sTitle & "Revolve " & FeatureName(d, f.Ref) & " about Y", "Angle (degrees)", Fmt0(f.P1)) Then Return False
-        If ParamValue(0) = 0 Or Abs(ParamValue(0)) > 360 Then MsgBox "The angle must be between 1 and 360 degrees.", MB_EXCLAMATION: Return False
         If Not OneSideOfY(d.F(f.Ref)) Then
             MsgBox "The sketch crosses the Y axis, so revolving it would turn the part inside out." & Chr(10) & _
                 "Move the sketch so it's all on one side of X = 0.", MB_EXCLAMATION
             Return False
         End If
+        If Not AskParams(sTitle & "Revolve " & FeatureName(d, f.Ref) & " about Y", "Angle (degrees)", Fmt0(f.P1)) Then Return False
+        If ParamValue(0) = 0 Or Abs(ParamValue(0)) > 360 Then MsgBox "The angle must be between 1 and 360 degrees.", MB_EXCLAMATION: Return False
         f.P1 = ParamValue(0)
 
     Case FK_FILLET, FK_CHAMFER
@@ -1231,6 +1231,16 @@ Function AskFeature(ByRef d As TDesign, ByVal i As Long, ByRef f As TFeature) As
         f = g
     End Select
     Return True
+End Function
+
+' The box for feature i. It comes back until its numbers are good or the
+' user gives up. It keeps what was typed.
+Function AskFeature(ByRef d As TDesign, ByVal i As Long, ByRef f As TFeature) As Boolean
+    ParamsStartOver
+    Do
+        If TryFeature(d, i, f) Then Return True
+    Loop While ParamsRefused()
+    Return False
 End Function
 
 ' The extrude picked in the tree or timeline (a hole, a fillet, or a chamfer
@@ -1443,7 +1453,7 @@ End Sub
 
 Sub RunCommand(ByRef sCmd As String)
     LogLine "command: " & sCmd
-    TooltipText = ""
+    TooltipText = "": HotButton = -1     ' or it comes back over the box that opens
     Select Case sCmd
     Case "New": CmdNew
     Case "Open": CmdOpen
@@ -1476,7 +1486,13 @@ Sub RunCommand(ByRef sCmd As String)
     Case "Cascade", "TileH", "TileV": Arrange sCmd
     Case "Help"
         MsgBox "Cannot find the file 'SOLIDCRAFT.HLP' (or one of its components)." & Chr(10) & Chr(10) & _
-            "Make sure the path and filename are correct and that all required libraries are available.", MB_EXCLAMATION, "WinHelp"
+            "Until it turns up, this is what it would have said:" & Chr(10) & Chr(10) & _
+            "1. File, New Part. Press R for a rectangle or C for a circle, and type its size." & Chr(10) & _
+            "2. Press E to make it solid. H drills a hole, L rounds the top edges, M bevels them." & Chr(10) & _
+            "3. Double-click a feature in the list to change its numbers. Ctrl+Z takes a step back." & Chr(10) & _
+            "4. Drag to turn the part, and use the wheel to zoom. S shades it." & Chr(10) & _
+            "5. File, Save keeps the part. File, Export makes the STL file for a 3D printer." & Chr(10) & Chr(10) & _
+            "Show all items, at the bottom of a menu, shows the rest of it.", MB_EXCLAMATION, "WinHelp"
     Case "About": ShowAbout
     Case "Upgrade": ShowUpgrade
     Case "StabilityPack": StabilityPackCommand

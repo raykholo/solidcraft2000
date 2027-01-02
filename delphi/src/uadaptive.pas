@@ -26,7 +26,7 @@ implementation
 
 const
   // what the short menus show before you've used anything
-  SHOWN_AT_FIRST = '|New|Open|Save|Exit|Extrude|Hole|Fillet|Chamfer|ViewIso|ZoomFit|Regen|Shaded|';
+  SHOWN_AT_FIRST = '|New|Open|Save|SaveAs|ExportStl|Exit|Extrude|Hole|Fillet|Chamfer|ViewIso|ZoomFit|Regen|Shaded|';
 
 var
   mUsed: string;            // "|Tag|" for each item used this run
